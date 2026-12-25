@@ -1,5 +1,6 @@
 // ignore_for_file: file_names
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import 'package:ohana/core/presentation/widgets/app_bottom_navigation_bar.dart';
 import 'package:ohana/core/presentation/widgets/app_offline_notice.dart';
 import 'package:ohana/core/presentation/widgets/app_screen_header.dart';
 import 'package:ohana/core/presentation/widgets/app_sync_status_pill.dart';
+import 'package:ohana/data/local/app_database.dart';
 
 const _forest = Color(0xFF0B3D2E);
 const _emerald = Color(0xFF12A876);
@@ -44,163 +46,57 @@ class _ChartPoint {
 
 class _ReportData {
   const _ReportData({
-    required this.rangeLabel,
     required this.salesSantim,
-    required this.salesComparison,
-    required this.salesUp,
     required this.profitSantim,
-    required this.profitComparison,
-    required this.profitUp,
     required this.transactionCount,
-    required this.transactionComparison,
-    required this.transactionsUp,
     required this.creditSantim,
-    required this.creditComparison,
-    required this.creditUp,
     required this.cashSantim,
     required this.repaymentsSantim,
     required this.chartMaximumSantim,
-    required this.chartLabels,
     required this.chartPoints,
+    required this.topProducts,
+    required this.slowProducts,
+    required this.expiredLosses,
   });
 
-  final String rangeLabel;
   final int salesSantim;
-  final String salesComparison;
-  final bool salesUp;
   final int profitSantim;
-  final String profitComparison;
-  final bool profitUp;
   final int transactionCount;
-  final String transactionComparison;
-  final bool transactionsUp;
   final int creditSantim;
-  final String creditComparison;
-  final bool creditUp;
   final int cashSantim;
   final int repaymentsSantim;
   final int chartMaximumSantim;
-  final List<String> chartLabels;
   final List<_ChartPoint> chartPoints;
+  final List<_ProductPerformance> topProducts;
+  final List<_ProductPerformance> slowProducts;
+  final List<_ExpiredLoss> expiredLosses;
+}
 
-  int get creditSalesSantim => salesSantim - cashSantim;
+class _ReportSnapshot {
+  const _ReportSnapshot({
+    required this.sales,
+    required this.payments,
+    required this.products,
+    required this.expiredLosses,
+  });
 
-  factory _ReportData.forPeriod(_ReportPeriod period) {
-    switch (period) {
-      case _ReportPeriod.today:
-        return _ReportData(
-          rangeLabel: 'Today: 23 Dec 2026 · Compared to 22 Dec 2026',
-          salesSantim: 342000,
-          salesComparison: '↑ 9% vs prev',
-          salesUp: true,
-          profitSantim: 61500,
-          profitComparison: '↑ 7% vs prev',
-          profitUp: true,
-          transactionCount: 24,
-          transactionComparison: '↑ 4% vs prev',
-          transactionsUp: true,
-          creditSantim: 68000,
-          creditComparison: '↓ 10% vs prev',
-          creditUp: false,
-          cashSantim: 274000,
-          repaymentsSantim: 45000,
-          chartMaximumSantim: 100000,
-          chartLabels: const ['8a', '10a', '12p', '2p', '4p', '6p', '8p'],
-          chartPoints: const [
-            _ChartPoint(label: '8a', salesSantim: 32000, profitSantim: 5800),
-            _ChartPoint(label: '10a', salesSantim: 64000, profitSantim: 11500),
-            _ChartPoint(label: '12p', salesSantim: 78000, profitSantim: 14200),
-            _ChartPoint(label: '2p', salesSantim: 49000, profitSantim: 8800),
-            _ChartPoint(label: '4p', salesSantim: 56000, profitSantim: 10200),
-            _ChartPoint(label: '6p', salesSantim: 41000, profitSantim: 7200),
-            _ChartPoint(label: '8p', salesSantim: 22000, profitSantim: 3800),
-          ],
-        );
-      case _ReportPeriod.week:
-      case _ReportPeriod.custom:
-        return const _ReportData(
-          rangeLabel: '17 Dec – 23 Dec 2026 · Compared to 10 Dec – 16 Dec',
-          salesSantim: 1245000,
-          salesComparison: '↑ 12% vs prev',
-          salesUp: true,
-          profitSantim: 218000,
-          profitComparison: '↑ 8% vs prev',
-          profitUp: true,
-          transactionCount: 86,
-          transactionComparison: '↑ 6% vs prev',
-          transactionsUp: true,
-          creditSantim: 275000,
-          creditComparison: '↓ 5% vs prev',
-          creditUp: false,
-          cashSantim: 970000,
-          repaymentsSantim: 185000,
-          chartMaximumSantim: 300000,
-          chartLabels: ['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed'],
-          chartPoints: [
-            _ChartPoint(label: 'Thu', salesSantim: 145000, profitSantim: 25500),
-            _ChartPoint(label: 'Fri', salesSantim: 189000, profitSantim: 33000),
-            _ChartPoint(label: 'Sat', salesSantim: 245000, profitSantim: 43500),
-            _ChartPoint(label: 'Sun', salesSantim: 162000, profitSantim: 28000),
-            _ChartPoint(label: 'Mon', salesSantim: 151000, profitSantim: 26500),
-            _ChartPoint(label: 'Tue', salesSantim: 178000, profitSantim: 31000),
-            _ChartPoint(label: 'Wed', salesSantim: 175000, profitSantim: 30500),
-          ],
-        );
-      case _ReportPeriod.month:
-        return const _ReportData(
-          rangeLabel: '01 Dec – 23 Dec 2026 · Compared to 01 Nov – 23 Nov',
-          salesSantim: 4680000,
-          salesComparison: '↑ 14% vs prev',
-          salesUp: true,
-          profitSantim: 842000,
-          profitComparison: '↑ 11% vs prev',
-          profitUp: true,
-          transactionCount: 318,
-          transactionComparison: '↑ 9% vs prev',
-          transactionsUp: true,
-          creditSantim: 940000,
-          creditComparison: '↑ 3% vs prev',
-          creditUp: true,
-          cashSantim: 3740000,
-          repaymentsSantim: 720000,
-          chartMaximumSantim: 1500000,
-          chartLabels: ['W1', 'W2', 'W3', 'W4'],
-          chartPoints: [
-            _ChartPoint(
-              label: 'W1',
-              salesSantim: 1120000,
-              profitSantim: 198000,
-            ),
-            _ChartPoint(
-              label: 'W2',
-              salesSantim: 1210000,
-              profitSantim: 215000,
-            ),
-            _ChartPoint(
-              label: 'W3',
-              salesSantim: 1105000,
-              profitSantim: 211000,
-            ),
-            _ChartPoint(
-              label: 'W4',
-              salesSantim: 1245000,
-              profitSantim: 218000,
-            ),
-          ],
-        );
-    }
-  }
+  final List<_ReportSale> sales;
+  final List<Payment> payments;
+  final List<Product> products;
+  final List<_ExpiredLoss> expiredLosses;
 }
 
 class _ProductPerformance {
   const _ProductPerformance({
     required this.name,
     required this.quantity,
+    required this.quantityValue,
     this.salesSantim,
   });
 
   final String name;
   final String quantity;
+  final double quantityValue;
   final int? salesSantim;
 }
 
@@ -217,10 +113,21 @@ class _ExpiredLoss {
 }
 
 class _SaleLine {
-  const _SaleLine({required this.name, required this.amountSantim});
+  const _SaleLine({
+    required this.name,
+    required this.amountSantim,
+    required this.quantity,
+    required this.unitLabel,
+    required this.productId,
+    required this.productName,
+  });
 
   final String name;
   final int amountSantim;
+  final double quantity;
+  final String unitLabel;
+  final String? productId;
+  final String productName;
 }
 
 class _ReportSale {
@@ -248,7 +155,9 @@ class _ReportSale {
 }
 
 class ReportsScreen extends StatefulWidget {
-  const ReportsScreen({super.key});
+  const ReportsScreen({super.key, required this.database});
+
+  final AppDatabase database;
 
   @override
   State<ReportsScreen> createState() => _ReportsScreenState();
@@ -256,120 +165,367 @@ class ReportsScreen extends StatefulWidget {
 
 class _ReportsScreenState extends State<ReportsScreen> {
   static const _periods = _ReportPeriod.values;
-  static const _topProducts = [
-    _ProductPerformance(
-      name: 'Ambo Water 1L',
-      quantity: '92 bottles',
-      salesSantim: 414000,
-    ),
-    _ProductPerformance(
-      name: 'Coca-Cola 500ml',
-      quantity: '74 bottles',
-      salesSantim: 407000,
-    ),
-    _ProductPerformance(name: 'Sugar', quantity: '32 kg', salesSantim: 304000),
-    _ProductPerformance(
-      name: 'Macaroni 500g',
-      quantity: '28 packs',
-      salesSantim: 238000,
-    ),
-    _ProductPerformance(
-      name: 'Fresh Milk 1L',
-      quantity: '18 bottles',
-      salesSantim: 216000,
-    ),
-  ];
-  static const _slowProducts = [
-    _ProductPerformance(name: 'Omo Detergent 500g', quantity: '1 pack sold'),
-    _ProductPerformance(name: 'Sunflower Crisps', quantity: '2 packs sold'),
-    _ProductPerformance(name: 'Yoghurt 250g', quantity: '0 cups sold'),
-  ];
-  static const _expiredLosses = [
-    _ExpiredLoss(
-      name: 'Sliced White Bread',
-      quantity: '4 loaves',
-      costSantim: 20000,
-    ),
-    _ExpiredLoss(
-      name: 'Fresh Milk 1L',
-      quantity: '2 bottles',
-      costSantim: 19000,
-    ),
-  ];
-  static final _salesHistory = [
-    _ReportSale(
-      id: 's1',
-      time: '10:35 AM · 23 Dec',
-      date: DateTime(2026, 12, 23, 10, 35),
-      summary: 'Ambo Water × 2, Sugar × 1 kg',
-      totalSantim: 18500,
-      profitSantim: 4300,
-      payment: 'Cash',
-      user: 'Hana',
-      lines: [
-        _SaleLine(name: 'Ambo Water 1L × 2', amountSantim: 9000),
-        _SaleLine(name: 'Sugar × 1 kg', amountSantim: 9500),
-      ],
-    ),
-    _ReportSale(
-      id: 's2',
-      time: '11:20 AM · 23 Dec',
-      date: DateTime(2026, 12, 23, 11, 20),
-      summary: 'Coca-Cola × 3, Macaroni × 1',
-      totalSantim: 25000,
-      profitSantim: 6200,
-      payment: 'Credit',
-      user: 'Dawit',
-      lines: [
-        _SaleLine(name: 'Coca-Cola 500ml × 3', amountSantim: 16500),
-        _SaleLine(name: 'Macaroni 500g × 1', amountSantim: 8500),
-      ],
-    ),
-    _ReportSale(
-      id: 's3',
-      time: '01:05 PM · 22 Dec',
-      date: DateTime(2026, 12, 22, 13, 5),
-      summary: 'Fresh Milk 1L × 2, Sunflower Crisps × 3',
-      totalSantim: 34500,
-      profitSantim: 8300,
-      payment: 'Cash',
-      user: 'Selam',
-      lines: [
-        _SaleLine(name: 'Fresh Milk 1L × 2', amountSantim: 24000),
-        _SaleLine(name: 'Sunflower Crisps × 3', amountSantim: 10500),
-      ],
-    ),
-    _ReportSale(
-      id: 's4',
-      time: '04:45 PM · 22 Dec',
-      date: DateTime(2026, 12, 22, 16, 45),
-      summary: 'Sugar × 3 kg, Macaroni 500g × 2',
-      totalSantim: 45500,
-      profitSantim: 8500,
-      payment: 'Credit',
-      user: 'Dawit',
-      lines: [
-        _SaleLine(name: 'Sugar × 3 kg', amountSantim: 28500),
-        _SaleLine(name: 'Macaroni 500g × 2', amountSantim: 17000),
-      ],
-    ),
-  ];
-
   _ReportPeriod _activePeriod = _ReportPeriod.week;
   _ReportSyncStatus _syncStatus = _ReportSyncStatus.synced;
+  late final StreamSubscription<_ReportSnapshot> _reportSubscription;
+  _ReportSnapshot? _reportSnapshot;
+  Object? _reportError;
   final _salesSearchController = TextEditingController();
   _SalesDateFilter _salesDateFilter = _SalesDateFilter.all;
   _SalesPaymentFilter _salesPaymentFilter = _SalesPaymentFilter.all;
   bool _showAllSales = false;
   String? _customRangeLabel;
-  bool _customRangeEmpty = false;
+  DateTimeRange? _customRange;
   _ChartPoint? _focusedPoint;
 
-  _ReportData get _data => _ReportData.forPeriod(_activePeriod);
+  @override
+  void initState() {
+    super.initState();
+    final reportStream = widget.database
+        .customSelect(
+          'SELECT 1',
+          readsFrom: {
+            widget.database.sales,
+            widget.database.saleItems,
+            widget.database.payments,
+            widget.database.products,
+            widget.database.productUnits,
+            widget.database.stockBatches,
+            widget.database.stockMovements,
+            widget.database.users,
+          },
+        )
+        .watch()
+        .asyncMap((_) => _loadReportSnapshot());
+    _reportSubscription = reportStream.listen(
+      (report) {
+        if (!mounted) return;
+        setState(() {
+          _reportSnapshot = report;
+          _reportError = null;
+        });
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!mounted) return;
+        setState(() => _reportError = error);
+      },
+    );
+  }
 
-  List<_ReportSale> get _filteredSales {
+  Future<_ReportSnapshot> _loadReportSnapshot() async {
+    final database = widget.database;
+    final sales = await database.select(database.sales).get();
+    final saleItems = await database.select(database.saleItems).get();
+    final users = await database.select(database.users).get();
+    final products = await database.select(database.products).get();
+    final payments = await database.select(database.payments).get();
+    final batches = await database.select(database.stockBatches).get();
+    final movements = await database.select(database.stockMovements).get();
+    final productUnits = await database.select(database.productUnits).get();
+    final stockUnitSizes = {
+      for (final unit in productUnits)
+        if (unit.unitRole == 'stock') unit.productId: unit.quantityInStockUnits,
+    };
+
+    final itemsBySale = <String, List<SaleItem>>{};
+    for (final item in saleItems) {
+      itemsBySale.putIfAbsent(item.saleId, () => []).add(item);
+    }
+    final userNames = {for (final user in users) user.id: user.displayName};
+    final productNames = {
+      for (final product in products) product.id: product.name,
+    };
+    final reportSales = <_ReportSale>[];
+    for (final sale in sales) {
+      final lines = (itemsBySale[sale.id] ?? []).map((item) {
+        final quantity =
+            item.quantityInBaseUnits / item.quantityPerSaleUnitAtSale;
+        final amount = _roundRatio(
+          item.quantityInBaseUnits * item.sellingPriceSantimAtSale,
+          item.quantityPerSaleUnitAtSale,
+        );
+        final productName = item.productNameSnapshot;
+        return _SaleLine(
+          name:
+              '$productName × ${_formatQuantity(quantity)} ${item.unitLabelSnapshot}',
+          amountSantim: amount,
+          quantity: quantity,
+          unitLabel: item.unitLabelSnapshot,
+          productId: item.productId,
+          productName: productName,
+        );
+      }).toList();
+      final date = sale.soldAt.toLocal();
+      reportSales.add(
+        _ReportSale(
+          id: sale.id,
+          time: _formatSaleDateTime(date),
+          date: date,
+          summary: lines.map((line) => line.name).join(', '),
+          totalSantim: lines.fold(
+            0,
+            (total, line) => total + line.amountSantim,
+          ),
+          profitSantim: (itemsBySale[sale.id] ?? []).fold<int>(
+            0,
+            (total, item) =>
+                total +
+                _roundRatio(
+                  item.quantityInBaseUnits *
+                      (item.sellingPriceSantimAtSale -
+                          item.costPriceSantimAtSale),
+                  item.quantityPerSaleUnitAtSale,
+                ),
+          ),
+          payment: sale.paymentMethod.toLowerCase() == 'cash'
+              ? 'Cash'
+              : 'Credit',
+          user: userNames[sale.userId] ?? 'Unknown',
+          lines: lines,
+        ),
+      );
+    }
+
+    final movementsByBatch = <String, int>{};
+    for (final movement in movements) {
+      final batchId = movement.batchId;
+      if (batchId != null) {
+        movementsByBatch.update(
+          batchId,
+          (quantity) => quantity + movement.quantityDelta,
+          ifAbsent: () => movement.quantityDelta,
+        );
+      }
+    }
+    final today = _dateOnly(DateTime.now());
+    final expiredLosses = <_ExpiredLoss>[];
+    for (final batch in batches) {
+      final expiry = batch.expiryDate?.toLocal();
+      if (expiry == null || !_dateOnly(expiry).isBefore(today)) continue;
+      final remaining = movementsByBatch[batch.id] ?? batch.receivedQuantity;
+      if (remaining <= 0) continue;
+      final product = products.where((item) => item.id == batch.productId);
+      final stockUnitSize = stockUnitSizes[batch.productId];
+      if (stockUnitSize == null || stockUnitSize <= 0) {
+        throw StateError(
+          'Product ${batch.productId} has no valid stock unit for its expired batch.',
+        );
+      }
+      final productName = product.isEmpty
+          ? productNames[batch.productId] ?? 'Unknown product'
+          : product.first.name;
+      final baseUnit = product.isEmpty ? '' : ' ${product.first.baseStockUnit}';
+      expiredLosses.add(
+        _ExpiredLoss(
+          name: productName,
+          quantity: '${_formatQuantity(remaining.toDouble())}$baseUnit',
+          costSantim: _roundRatio(
+            remaining * batch.purchaseCostSantimPerStockUnit,
+            stockUnitSize,
+          ),
+        ),
+      );
+    }
+    expiredLosses.sort(
+      (first, second) => second.costSantim.compareTo(first.costSantim),
+    );
+
+    return _ReportSnapshot(
+      sales: reportSales
+        ..sort((first, second) => second.date.compareTo(first.date)),
+      payments: payments,
+      products: products,
+      expiredLosses: expiredLosses,
+    );
+  }
+
+  _ReportData _buildReportData(_ReportSnapshot snapshot) {
+    final range = _periodBounds(_activePeriod);
+    final periodSales = snapshot.sales
+        .where(
+          (sale) =>
+              !sale.date.isBefore(range.start) && sale.date.isBefore(range.end),
+        )
+        .toList();
+    final salesSantim = periodSales.fold<int>(
+      0,
+      (total, sale) => total + sale.totalSantim,
+    );
+    final profitSantim = periodSales.fold<int>(
+      0,
+      (total, sale) => total + sale.profitSantim,
+    );
+    final cashSantim = periodSales
+        .where((sale) => sale.payment == 'Cash')
+        .fold<int>(0, (total, sale) => total + sale.totalSantim);
+    final creditSantim = periodSales
+        .where((sale) => sale.payment == 'Credit')
+        .fold<int>(0, (total, sale) => total + sale.totalSantim);
+    final repaymentsSantim = snapshot.payments
+        .where((payment) {
+          final paidAt = payment.paidAt.toLocal();
+          return !paidAt.isBefore(range.start) && paidAt.isBefore(range.end);
+        })
+        .fold<int>(0, (total, payment) => total + payment.amountSantim);
+
+    final performance =
+        <String, ({String name, String unit, double quantity, int sales})>{};
+    for (final sale in periodSales) {
+      for (final line in sale.lines) {
+        final key = line.productId ?? line.productName;
+        final previous = performance[key];
+        performance[key] = (
+          name: line.productName,
+          unit: line.unitLabel,
+          quantity: (previous?.quantity ?? 0) + line.quantity,
+          sales: (previous?.sales ?? 0) + line.amountSantim,
+        );
+      }
+    }
+    final topProducts =
+        performance.values.where((product) => product.quantity > 0).toList()
+          ..sort((first, second) => second.quantity.compareTo(first.quantity));
+    final slowProducts = <_ProductPerformance>[
+      for (final product in snapshot.products.where(
+        (product) => product.active,
+      ))
+        _ProductPerformance(
+          name: product.name,
+          quantity:
+              '${_formatQuantity(performance[product.id]?.quantity ?? 0)} ${_baseUnitLabel(product.baseStockUnit)} sold',
+          quantityValue: performance[product.id]?.quantity ?? 0,
+        ),
+    ];
+    for (final product in performance.entries) {
+      if (snapshot.products.any((stored) => stored.id == product.key)) continue;
+      slowProducts.add(
+        _ProductPerformance(
+          name: product.value.name,
+          quantity:
+              '${_formatQuantity(product.value.quantity)} ${product.value.unit} sold',
+          quantityValue: product.value.quantity,
+        ),
+      );
+    }
+    slowProducts.sort((first, second) {
+      final comparison = first.quantityValue.compareTo(second.quantityValue);
+      return comparison != 0 ? comparison : first.name.compareTo(second.name);
+    });
+
+    final bucketCount = switch (_activePeriod) {
+      _ReportPeriod.today => 6,
+      _ReportPeriod.week => 7,
+      _ReportPeriod.month => 5,
+      _ReportPeriod.custom => math.min(
+        7,
+        math.max(1, range.end.difference(range.start).inDays),
+      ),
+    };
+    final chartSales = List<int>.filled(bucketCount, 0);
+    final chartProfits = List<int>.filled(bucketCount, 0);
+    final chartLabels = List<String>.generate(bucketCount, (index) {
+      if (_activePeriod == _ReportPeriod.today) {
+        return '${(index * 4).toString().padLeft(2, '0')}:00';
+      }
+      if (_activePeriod == _ReportPeriod.month) return 'W${index + 1}';
+      final day = range.start.add(Duration(days: index));
+      return '${day.day}/${day.month}';
+    });
+    for (final sale in periodSales) {
+      final index = switch (_activePeriod) {
+        _ReportPeriod.today => (sale.date.hour ~/ 4).clamp(0, bucketCount - 1),
+        _ReportPeriod.month => ((sale.date.day - 1) ~/ 7).clamp(
+          0,
+          bucketCount - 1,
+        ),
+        _ =>
+          ((sale.date.difference(range.start).inDays * bucketCount) ~/
+                  math.max(1, range.end.difference(range.start).inDays))
+              .clamp(0, bucketCount - 1),
+      };
+      chartSales[index] += sale.totalSantim;
+      chartProfits[index] += sale.profitSantim;
+    }
+    final chartPoints = [
+      for (var index = 0; index < bucketCount; index++)
+        _ChartPoint(
+          label: chartLabels[index],
+          salesSantim: chartSales[index],
+          profitSantim: chartProfits[index],
+        ),
+    ];
+    final chartMaximum = chartPoints.fold<int>(
+      1,
+      (maximum, point) => maximum < point.salesSantim
+          ? point.salesSantim
+          : maximum < point.profitSantim
+          ? point.profitSantim
+          : maximum,
+    );
+
+    return _ReportData(
+      salesSantim: salesSantim,
+      profitSantim: profitSantim,
+      transactionCount: periodSales.length,
+      creditSantim: creditSantim,
+      cashSantim: cashSantim,
+      repaymentsSantim: repaymentsSantim,
+      chartMaximumSantim: chartMaximum,
+      chartPoints: chartPoints,
+      topProducts: topProducts
+          .take(5)
+          .map(
+            (product) => _ProductPerformance(
+              name: product.name,
+              quantity:
+                  '${_formatQuantity(product.quantity)} ${product.unit} sold',
+              quantityValue: product.quantity,
+              salesSantim: product.sales,
+            ),
+          )
+          .toList(),
+      slowProducts: slowProducts.take(5).toList(),
+      expiredLosses: snapshot.expiredLosses,
+    );
+  }
+
+  DateTimeRange _periodBounds(_ReportPeriod period) {
+    final today = _dateOnly(DateTime.now());
+    return switch (period) {
+      _ReportPeriod.today => DateTimeRange(
+        start: today,
+        end: today.add(const Duration(days: 1)),
+      ),
+      _ReportPeriod.week => DateTimeRange(
+        start: _startOfWeek(today),
+        end: today.add(const Duration(days: 1)),
+      ),
+      _ReportPeriod.month => DateTimeRange(
+        start: DateTime(today.year, today.month),
+        end: today.add(const Duration(days: 1)),
+      ),
+      _ReportPeriod.custom =>
+        _customRange == null
+            ? DateTimeRange(
+                start: _startOfWeek(today),
+                end: today.add(const Duration(days: 1)),
+              )
+            : DateTimeRange(
+                start: _dateOnly(_customRange!.start),
+                end: _dateOnly(_customRange!.end).add(const Duration(days: 1)),
+              ),
+    };
+  }
+
+  String _periodRangeLabel(_ReportPeriod period) {
+    final range = _periodBounds(period);
+    final lastDay = range.end.subtract(const Duration(days: 1));
+    return '${_formatDate(range.start)} – ${_formatDate(lastDay)}';
+  }
+
+  List<_ReportSale> _filteredSales(List<_ReportSale> sales) {
     final query = _salesSearchController.text.trim().toLowerCase();
-    return _salesHistory.where((sale) {
+    return sales.where((sale) {
       final matchesQuery =
           query.isEmpty ||
           sale.summary.toLowerCase().contains(query) ||
@@ -381,15 +537,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
         _SalesPaymentFilter.cash => sale.payment == 'Cash',
         _SalesPaymentFilter.credit => sale.payment == 'Credit',
       };
-      final saleDate = DateUtils.dateOnly(sale.date);
+      final saleDate = _dateOnly(sale.date);
+      final today = _dateOnly(DateTime.now());
+      final weekStart = _startOfWeek(today);
       final matchesDate = switch (_salesDateFilter) {
         _SalesDateFilter.all => true,
-        _SalesDateFilter.today => saleDate == DateTime(2026, 12, 23),
+        _SalesDateFilter.today => saleDate == today,
         _SalesDateFilter.week =>
-          !saleDate.isBefore(DateTime(2026, 12, 17)) &&
-              !saleDate.isAfter(DateTime(2026, 12, 23)),
+          !saleDate.isBefore(weekStart) &&
+              saleDate.isBefore(today.add(const Duration(days: 1))),
         _SalesDateFilter.month =>
-          saleDate.year == 2026 && saleDate.month == 12 && saleDate.day <= 23,
+          saleDate.year == today.year &&
+              saleDate.month == today.month &&
+              !saleDate.isAfter(today),
       };
       return matchesQuery && matchesPayment && matchesDate;
     }).toList()..sort((a, b) => b.date.compareTo(a.date));
@@ -397,6 +557,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   @override
   void dispose() {
+    unawaited(_reportSubscription.cancel());
     _salesSearchController.dispose();
     super.dispose();
   }
@@ -415,11 +576,29 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 _buildOfflineBanner(),
               if (!_showAllSales) _buildPeriodSelector(),
               Expanded(
-                child: _showAllSales
-                    ? _buildAllSalesContent()
-                    : _customRangeEmpty
+                child: _reportError != null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            'Could not load report data: $_reportError',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: _mutedInk),
+                          ),
+                        ),
+                      )
+                    : _reportSnapshot == null
+                    ? const Center(
+                        child: CircularProgressIndicator(color: _forest),
+                      )
+                    : _showAllSales
+                    ? _buildAllSalesContent(_reportSnapshot!.sales)
+                    : _buildReportData(_reportSnapshot!).transactionCount == 0
                     ? _buildEmptyState()
-                    : _buildReportContent(),
+                    : _buildReportContent(
+                        _buildReportData(_reportSnapshot!),
+                        _reportSnapshot!.sales,
+                      ),
               ),
               AppBottomNavigationBar(
                 selectedDestination: AppDestination.reports,
@@ -503,8 +682,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Widget _buildAllSalesContent() {
-    final sales = _filteredSales;
+  Widget _buildAllSalesContent(List<_ReportSale> allSales) {
+    final sales = _filteredSales(allSales);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       children: [
@@ -686,7 +865,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Widget _buildPeriodSelector() {
     final rangeText = _activePeriod == _ReportPeriod.custom
         ? _customRangeLabel ?? 'Select a custom date range'
-        : _data.rangeLabel;
+        : _periodRangeLabel(_activePeriod);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
       child: Column(
@@ -706,7 +885,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       } else {
                         setState(() {
                           _activePeriod = period;
-                          _customRangeEmpty = false;
                           _focusedPoint = null;
                         });
                       }
@@ -729,8 +907,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Widget _buildReportContent() {
-    final data = _data;
+  Widget _buildReportContent(_ReportData data, List<_ReportSale> sales) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
       children: [
@@ -740,11 +917,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
         const SizedBox(height: 14),
         _buildPaymentBreakdown(data),
         const SizedBox(height: 14),
-        _buildProductPerformance(),
+        _buildProductPerformance(data),
         const SizedBox(height: 14),
-        _buildExpiredLosses(),
+        _buildExpiredLosses(data.expiredLosses),
         const SizedBox(height: 14),
-        _buildSalesHistory(),
+        _buildSalesHistory(sales),
       ],
     );
   }
@@ -761,27 +938,27 @@ class _ReportsScreenState extends State<ReportsScreen> {
         _SummaryCard(
           label: 'Total Sales',
           value: _formatMoney(data.salesSantim),
-          comparison: data.salesComparison,
-          positive: data.salesUp,
+          comparison: 'Selected period',
+          positive: true,
         ),
         _SummaryCard(
           label: 'Profit',
           value: _formatMoney(data.profitSantim),
-          comparison: data.profitComparison,
-          positive: data.profitUp,
+          comparison: 'Saved sale costs',
+          positive: true,
         ),
         _SummaryCard(
           label: 'Number of Sales',
           value: '${data.transactionCount} transactions',
-          comparison: data.transactionComparison,
-          positive: data.transactionsUp,
+          comparison: 'Recorded sales',
+          positive: true,
           valueColor: _ink,
         ),
         _SummaryCard(
           label: 'Credit Given',
           value: _formatMoney(data.creditSantim),
-          comparison: data.creditComparison,
-          positive: data.creditUp,
+          comparison: 'Credit transactions',
+          positive: true,
           valueColor: _ink,
         ),
       ],
@@ -902,13 +1079,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Widget _buildPaymentBreakdown(_ReportData data) {
-    final creditSantim = data.creditSalesSantim;
     final cashPercent = data.salesSantim == 0
         ? 0.0
         : data.cashSantim / data.salesSantim;
     final creditPercent = data.salesSantim == 0
         ? 0.0
-        : creditSantim / data.salesSantim;
+        : data.creditSantim / data.salesSantim;
     return _ReportCard(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -929,14 +1105,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
               height: 10,
               child: Row(
                 children: [
-                  Expanded(
-                    flex: (cashPercent * 1000).round(),
-                    child: Container(color: _forest),
-                  ),
-                  Expanded(
-                    flex: (creditPercent * 1000).round(),
-                    child: Container(color: _orange),
-                  ),
+                  if (data.cashSantim > 0)
+                    Expanded(
+                      flex: (cashPercent * 1000).round().clamp(1, 1000),
+                      child: Container(color: _forest),
+                    ),
+                  if (data.creditSantim > 0)
+                    Expanded(
+                      flex: (creditPercent * 1000).round().clamp(1, 1000),
+                      child: Container(color: _orange),
+                    ),
                 ],
               ),
             ),
@@ -952,7 +1130,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             label: 'Credit sales',
             color: _orange,
             value:
-                '${_formatMoney(creditSantim)} (${(creditPercent * 100).toStringAsFixed(1)}%)',
+                '${_formatMoney(data.creditSantim)} (${(creditPercent * 100).toStringAsFixed(1)}%)',
           ),
           const SizedBox(height: 10),
           Container(
@@ -999,7 +1177,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Widget _buildProductPerformance() {
+  Widget _buildProductPerformance(_ReportData data) {
     return Column(
       children: [
         _ReportCard(
@@ -1016,9 +1194,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              for (var index = 0; index < _topProducts.length; index++)
+              for (var index = 0; index < data.topProducts.length; index++)
                 _ProductPerformanceRow(
-                  product: _topProducts[index],
+                  product: data.topProducts[index],
                   rank: index + 1,
                 ),
             ],
@@ -1039,7 +1217,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              for (final product in _slowProducts)
+              if (data.slowProducts.isEmpty)
+                const Text(
+                  'No product sales recorded for this period.',
+                  style: TextStyle(color: _mutedInk, fontSize: 11),
+                ),
+              for (final product in data.slowProducts)
                 _ProductPerformanceRow(product: product),
             ],
           ),
@@ -1048,7 +1231,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Widget _buildExpiredLosses() {
+  Widget _buildExpiredLosses(List<_ExpiredLoss> expiredLosses) {
     return _ReportCard(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -1066,8 +1249,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   ),
                 ),
               ),
-              const _TinyBadge(
-                label: '6 items',
+              _TinyBadge(
+                label:
+                    '${expiredLosses.length} ${expiredLosses.length == 1 ? 'item' : 'items'}',
                 background: _orangeContainer,
                 foreground: _orangeInk,
               ),
@@ -1104,7 +1288,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 const SizedBox(width: 8),
                 Text(
                   _formatMoney(
-                    _expiredLosses.fold<int>(
+                    expiredLosses.fold<int>(
                       0,
                       (total, loss) => total + loss.costSantim,
                     ),
@@ -1119,13 +1303,29 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
           ),
           const SizedBox(height: 5),
-          for (final loss in _expiredLosses) _ExpiredLossRow(loss: loss),
+          if (expiredLosses.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'No expired stock remaining.',
+                style: TextStyle(color: _mutedInk, fontSize: 11),
+              ),
+            ),
+          for (final loss in expiredLosses) _ExpiredLossRow(loss: loss),
         ],
       ),
     );
   }
 
-  Widget _buildSalesHistory() {
+  Widget _buildSalesHistory(List<_ReportSale> allSales) {
+    final sales = allSales
+        .where((sale) {
+          final range = _periodBounds(_activePeriod);
+          return !sale.date.isBefore(range.start) &&
+              sale.date.isBefore(range.end);
+        })
+        .take(4)
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1162,7 +1362,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        _buildSalesList(_salesHistory),
+        if (sales.isEmpty)
+          const Text(
+            'No sales in this period.',
+            style: TextStyle(color: _mutedInk, fontSize: 11),
+          )
+        else
+          _buildSalesList(sales),
       ],
     );
   }
@@ -1220,8 +1426,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
               FilledButton(
                 onPressed: () => setState(() {
                   _activePeriod = _ReportPeriod.week;
-                  _customRangeEmpty = false;
                   _customRangeLabel = null;
+                  _customRange = null;
                 }),
                 style: FilledButton.styleFrom(
                   backgroundColor: _forest,
@@ -1237,14 +1443,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _openCustomDatePicker() async {
-    final now = DateTime(2026, 12, 23);
+    final now = _dateOnly(DateTime.now());
     final selectedRange = await showDateRangePicker(
       context: context,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2035),
+      firstDate: DateTime(now.year - 10),
+      lastDate: now,
       initialDateRange: DateTimeRange(
-        start: DateTime(2026, 12, 1),
-        end: DateTime(2026, 12, 10),
+        start: now.subtract(const Duration(days: 6)),
+        end: now,
       ),
       helpText: 'Select custom dates',
       saveText: 'Apply Date Range',
@@ -1261,9 +1467,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
     setState(() {
       _activePeriod = _ReportPeriod.custom;
       _focusedPoint = null;
+      _customRange = selectedRange;
       _customRangeLabel =
           '${_formatDate(selectedRange.start)} – ${_formatDate(selectedRange.end)} · Custom range';
-      _customRangeEmpty = selectedRange.start.isAfter(now);
     });
   }
 
@@ -1979,4 +2185,33 @@ String _formatDate(DateTime date) {
     'Dec',
   ];
   return '${date.day.toString().padLeft(2, '0')} ${months[date.month - 1]} ${date.year}';
+}
+
+DateTime _dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
+
+DateTime _startOfWeek(DateTime date) =>
+    _dateOnly(date).subtract(Duration(days: date.weekday - DateTime.monday));
+
+int _roundRatio(int numerator, int denominator) {
+  if (denominator <= 0) {
+    throw ArgumentError.value(denominator, 'denominator', 'Must be positive.');
+  }
+  final halfDenominator = denominator ~/ 2;
+  return numerator < 0
+      ? -((-numerator + halfDenominator) ~/ denominator)
+      : (numerator + halfDenominator) ~/ denominator;
+}
+
+String _formatQuantity(double quantity) {
+  final formatted = quantity.toStringAsFixed(2);
+  return formatted.replaceFirst(RegExp(r'\.?0+$'), '');
+}
+
+String _baseUnitLabel(String unit) => unit;
+
+String _formatSaleDateTime(DateTime date) {
+  final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
+  final minute = date.minute.toString().padLeft(2, '0');
+  final period = date.hour < 12 ? 'AM' : 'PM';
+  return '$hour:$minute $period · ${date.day} ${_formatDate(date).split(' ')[1]}';
 }

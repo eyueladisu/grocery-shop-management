@@ -18,6 +18,88 @@ void main() {
     return database;
   }
 
+  Future<String> addCreditSale(
+    AppDatabase database,
+    String customerId,
+    int amountSantim,
+  ) async {
+    final shop = await database.select(database.shops).getSingle();
+    final user = await database.select(database.users).getSingle();
+    final now = DateTime.now();
+    final sale = await database
+        .into(database.sales)
+        .insertReturning(
+          SalesCompanion.insert(
+            shopId: shop.id,
+            soldAt: now,
+            userId: user.id,
+            paymentMethod: 'credit',
+            customerId: Value(customerId),
+          ),
+        );
+    await database
+        .into(database.saleItems)
+        .insert(
+          SaleItemsCompanion.insert(
+            saleId: sale.id,
+            productNameSnapshot: 'Test Grocery',
+            unitLabelSnapshot: 'piece',
+            quantityInBaseUnits: 1,
+            quantityPerSaleUnitAtSale: 1,
+            sellingPriceSantimAtSale: amountSantim,
+            costPriceSantimAtSale: 0,
+          ),
+        );
+    return sale.id;
+  }
+
+  Future<String> addReportSale(
+    AppDatabase database, {
+    required DateTime soldAt,
+    required String productName,
+    required int quantity,
+    required int sellingPriceSantim,
+    required int costPriceSantim,
+    String paymentMethod = 'cash',
+  }) async {
+    final shop = await database.select(database.shops).getSingle();
+    final user = await database.select(database.users).getSingle();
+    final customer = paymentMethod == 'credit'
+        ? await (database.select(
+            database.customers,
+          )..where((row) => row.name.equals('Abebe Kebede'))).getSingle()
+        : null;
+    final sale = await database
+        .into(database.sales)
+        .insertReturning(
+          SalesCompanion.insert(
+            shopId: shop.id,
+            soldAt: soldAt,
+            userId: user.id,
+            paymentMethod: paymentMethod,
+            customerId: Value(customer?.id),
+          ),
+        );
+    final product = await (database.select(
+      database.products,
+    )..where((row) => row.name.equals(productName))).getSingle();
+    await database
+        .into(database.saleItems)
+        .insert(
+          SaleItemsCompanion.insert(
+            saleId: sale.id,
+            productId: Value(product.id),
+            productNameSnapshot: productName,
+            unitLabelSnapshot: 'piece',
+            quantityInBaseUnits: quantity,
+            quantityPerSaleUnitAtSale: 1,
+            sellingPriceSantimAtSale: sellingPriceSantim,
+            costPriceSantimAtSale: costPriceSantim,
+          ),
+        );
+    return sale.id;
+  }
+
   testWidgets('home dashboard renders and sync status can be changed', (
     WidgetTester tester,
   ) async {
@@ -420,27 +502,49 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MyApp());
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    final abebe = await (database.select(
+      database.customers,
+    )..where((customer) => customer.name.equals('Abebe Kebede'))).getSingle();
+    await addCreditSale(database, abebe.id, 40000);
+    final user = await database.select(database.users).getSingle();
+    await database
+        .into(database.payments)
+        .insert(
+          PaymentsCompanion.insert(
+            customerId: abebe.id,
+            amountSantim: 10000,
+            paidAt: DateTime.now(),
+            userId: user.id,
+          ),
+        );
+
+    await tester.pumpWidget(MyApp(database: database));
     await tester.tap(find.text('Credit').last);
     await tester.pumpAndSettle();
 
     expect(find.byType(CreditScreen), findsOneWidget);
-    expect(find.text('ETB 4,360.00'), findsOneWidget);
-    expect(find.text('5 customers'), findsOneWidget);
+    expect(find.text('ETB 300.00'), findsNWidgets(2));
+    expect(find.text('3 customers'), findsOneWidget);
 
     await tester.tap(find.text('Paid off').first);
     await tester.pumpAndSettle();
     expect(find.text('Mekonnen Tadesse'), findsOneWidget);
-    expect(find.text('1 customer'), findsOneWidget);
+    expect(find.text('2 customers'), findsOneWidget);
 
     await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Meron Alemu'));
+    await tester.ensureVisible(find.text('Abebe Kebede'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Meron Alemu'));
+    await tester.tap(find.text('Abebe Kebede'));
     await tester.pumpAndSettle();
     expect(find.text('Transaction History'), findsOneWidget);
-    expect(find.text('ETB 480.00'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -320));
+    await tester.pumpAndSettle();
+    expect(find.text('+ ETB 400.00'), findsOneWidget);
+    expect(find.text('− ETB 100.00'), findsOneWidget);
+    expect(find.text('2 entries'), findsOneWidget);
   });
 
   testWidgets('credit screen records a partial payment in santim', (
@@ -451,7 +555,14 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MyApp());
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    final abebe = await (database.select(
+      database.customers,
+    )..where((customer) => customer.name.equals('Abebe Kebede'))).getSingle();
+    await addCreditSale(database, abebe.id, 125000);
+
+    await tester.pumpWidget(MyApp(database: database));
     await tester.tap(find.text('Credit').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Synced'));
@@ -490,6 +601,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ETB 1,247.50'), findsOneWidget);
     expect(find.text('Waiting to sync'), findsOneWidget);
+    final savedPayments = await (database.select(
+      database.payments,
+    )..where((payment) => payment.customerId.equals(abebe.id))).get();
+    expect(savedPayments, hasLength(1));
+    expect(savedPayments.single.amountSantim, 250);
+    expect(
+      savedPayments.single.userId,
+      (await database.select(database.users).getSingle()).id,
+    );
+    expect(
+      savedPayments.single.paidAt.isAfter(
+        DateTime.now().subtract(const Duration(minutes: 1)),
+      ),
+      isTrue,
+    );
   });
 
   testWidgets('credit screen validates and adds a customer', (
@@ -500,7 +626,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MyApp());
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    await tester.pumpWidget(MyApp(database: database));
     await tester.tap(find.text('Credit').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add Customer'));
@@ -512,34 +640,170 @@ void main() {
     expect(find.text('Enter the customer name.'), findsOneWidget);
     expect(find.text('Enter the customer phone number.'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextFormField).first, 'Tigist Haile');
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'New Credit Customer',
+    );
     await tester.enterText(find.byType(TextFormField).last, '+251 91 000 0000');
     await tester.ensureVisible(find.text('Save Customer'));
     await tester.tap(find.text('Save Customer'));
     await tester.pumpAndSettle();
-    expect(find.text('Tigist Haile'), findsOneWidget);
+    expect(find.text('New Credit Customer'), findsOneWidget);
+    final customer = await (database.select(
+      database.customers,
+    )..where((row) => row.name.equals('New Credit Customer'))).getSingle();
+    expect(customer.phone, '+251 91 000 0000');
+  });
+
+  testWidgets('credit payments reject zero and amounts above the balance', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    final customer = await (database.select(
+      database.customers,
+    )..where((row) => row.name.equals('Abebe Kebede'))).getSingle();
+    await addCreditSale(database, customer.id, 10000);
+
+    await tester.pumpWidget(MyApp(database: database));
+    await tester.tap(find.text('Credit').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abebe Kebede'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Record Payment'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Partial payment'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '0.00');
+    await tester.tap(find.text('Confirm Payment'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter a valid amount up to the outstanding balance.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextField).last, '100.01');
+    await tester.tap(find.text('Confirm Payment'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter a valid amount up to the outstanding balance.'),
+      findsOneWidget,
+    );
+    expect(await database.select(database.payments).get(), isEmpty);
+  });
+
+  testWidgets('full payment is saved and settles the account', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    final customer = await (database.select(
+      database.customers,
+    )..where((row) => row.name.equals('Abebe Kebede'))).getSingle();
+    await addCreditSale(database, customer.id, 12500);
+
+    await tester.pumpWidget(MyApp(database: database));
+    await tester.tap(find.text('Credit').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abebe Kebede'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Record Payment'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm Payment'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tap Again to Confirm'));
+    await tester.pumpAndSettle();
+
+    final payment = await database.select(database.payments).getSingle();
+    expect(payment.customerId, customer.id);
+    expect(payment.amountSantim, 12500);
+    expect(find.text('ETB 0.00'), findsNWidgets(2));
+    expect(find.text('Payment recorded successfully'), findsOneWidget);
   });
 
   testWidgets(
-    'reports screen shows period data and interactive chart details',
+    'reports calculates persisted totals and builds period chart details',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(const MyApp());
+      final database = await createSeededDatabase();
+      addTearDown(database.close);
+      final now = DateTime.now();
+      final customer = await (database.select(
+        database.customers,
+      )..where((row) => row.name.equals('Abebe Kebede'))).getSingle();
+      await addReportSale(
+        database,
+        soldAt: now,
+        productName: 'Ambo Water 1L',
+        quantity: 2,
+        sellingPriceSantim: 1000,
+        costPriceSantim: 650,
+      );
+      await addReportSale(
+        database,
+        soldAt: now,
+        productName: 'Sugar',
+        quantity: 1,
+        sellingPriceSantim: 1500,
+        costPriceSantim: 900,
+        paymentMethod: 'credit',
+      );
+      await addReportSale(
+        database,
+        soldAt: now.subtract(const Duration(days: 15)),
+        productName: 'Macaroni 500g',
+        quantity: 5,
+        sellingPriceSantim: 1000,
+        costPriceSantim: 500,
+      );
+      final user = await database.select(database.users).getSingle();
+      await database
+          .into(database.payments)
+          .insert(
+            PaymentsCompanion.insert(
+              customerId: customer.id,
+              amountSantim: 500,
+              paidAt: now,
+              userId: user.id,
+            ),
+          );
+
+      await tester.pumpWidget(MyApp(database: database));
       await tester.tap(find.text('Reports').last);
       await tester.pumpAndSettle();
 
       expect(find.byType(ReportsScreen), findsOneWidget);
-      expect(find.text('ETB 12,450.00'), findsOneWidget);
-      expect(find.text('ETB 2,180.00'), findsOneWidget);
+      expect(find.text('ETB 35.00'), findsOneWidget);
+      expect(find.text('ETB 13.00'), findsOneWidget);
+      expect(find.text('2 transactions'), findsOneWidget);
+      expect(find.textContaining('ETB 20.00'), findsWidgets);
       expect(find.text('Payment Breakdown'), findsOneWidget);
+      await tester.tap(find.text('Today'));
+      await tester.pumpAndSettle();
+      expect(find.text('ETB 35.00'), findsOneWidget);
+      await tester.tap(find.text('Week'));
+      await tester.pumpAndSettle();
+      expect(find.text('ETB 35.00'), findsOneWidget);
       await tester.tap(find.text('Month'));
       await tester.pumpAndSettle();
-      expect(find.text('ETB 46,800.00'), findsOneWidget);
-      final weekTwoBar = find.bySemanticsLabel(RegExp(r'W2: Sales'));
+      expect(find.text('ETB 85.00'), findsOneWidget);
+      final weekTwoBar = find.bySemanticsLabel(
+        'W2: Sales ETB 50.00, Profit ETB 25.00',
+      );
       await tester.scrollUntilVisible(
         weekTwoBar,
         200,
@@ -548,7 +812,7 @@ void main() {
       await tester.tap(weekTwoBar);
       await tester.pumpAndSettle();
       expect(
-        find.text('W2 — Sales: ETB 12,100.00 · Profit: ETB 2,150.00'),
+        find.text('W2 — Sales: ETB 50.00 · Profit: ETB 25.00'),
         findsOneWidget,
       );
       await tester.scrollUntilVisible(
@@ -557,8 +821,78 @@ void main() {
         scrollable: find.byType(Scrollable).last,
       );
       expect(find.text('Top-Selling Products'), findsOneWidget);
+      expect(find.textContaining('Ambo Water 1L'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('Expired Stock Losses'),
+        240,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Expired Stock Losses'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('reports refresh when new sale rows are written', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    await tester.pumpWidget(
+      MaterialApp(home: ReportsScreen(database: database)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No sales recorded for this period.'), findsOneWidget);
+
+    await addReportSale(
+      database,
+      soldAt: DateTime.now(),
+      productName: 'Ambo Water 1L',
+      quantity: 1,
+      sellingPriceSantim: 1000,
+      costPriceSantim: 500,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('ETB 10.00'), findsOneWidget);
+    expect(find.text('1 transaction'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('reports applies a custom date range', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    await addReportSale(
+      database,
+      soldAt: DateTime.now(),
+      productName: 'Ambo Water 1L',
+      quantity: 1,
+      sellingPriceSantim: 1200,
+      costPriceSantim: 800,
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: ReportsScreen(database: database)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom dates'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apply Date Range'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Custom range'), findsOneWidget);
+    expect(find.text('ETB 12.00'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('reports screen opens sale details and navigates to credit', (
     WidgetTester tester,
@@ -568,7 +902,17 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MyApp());
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    await addReportSale(
+      database,
+      soldAt: DateTime.now(),
+      productName: 'Ambo Water 1L',
+      quantity: 2,
+      sellingPriceSantim: 4500,
+      costPriceSantim: 3200,
+    );
+    await tester.pumpWidget(MyApp(database: database));
     await tester.tap(find.text('Reports').last);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -578,26 +922,29 @@ void main() {
     );
 
     expect(find.text('Sales History'), findsOneWidget);
-    final firstSale = find.text('Ambo Water × 2, Sugar × 1 kg');
+    final firstSale = find.text('Ambo Water 1L × 2 piece');
     await tester.scrollUntilVisible(
       firstSale,
       160,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.tap(find.text('Ambo Water × 2, Sugar × 1 kg'));
+    await tester.ensureVisible(firstSale);
+    await tester.pumpAndSettle();
+    await tester.tap(firstSale);
     await tester.pumpAndSettle();
     expect(find.text('Sale Details'), findsOneWidget);
-    expect(find.text('ETB 185.00'), findsNWidgets(2));
-    expect(find.text('ETB 43.00'), findsOneWidget);
+    expect(find.text('ETB 90.00'), findsWidgets);
+    expect(find.text('ETB 26.00'), findsOneWidget);
 
     await tester.tap(find.text('Close').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Credit').last);
     await tester.pumpAndSettle();
     expect(find.byType(CreditScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('reports View all filters sales by date, payment, and search', (
+  testWidgets('reports View all filters database sales by date and search', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(360, 800);
@@ -605,7 +952,44 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MyApp());
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    final now = DateTime.now();
+    await addReportSale(
+      database,
+      soldAt: now,
+      productName: 'Ambo Water 1L',
+      quantity: 1,
+      sellingPriceSantim: 1000,
+      costPriceSantim: 500,
+    );
+    await addReportSale(
+      database,
+      soldAt: now.subtract(const Duration(days: 1)),
+      productName: 'Fresh Milk 1L',
+      quantity: 1,
+      sellingPriceSantim: 2000,
+      costPriceSantim: 1000,
+    );
+    await addReportSale(
+      database,
+      soldAt: now,
+      productName: 'Sugar',
+      quantity: 1,
+      sellingPriceSantim: 3000,
+      costPriceSantim: 1500,
+      paymentMethod: 'credit',
+    );
+    await addReportSale(
+      database,
+      soldAt: now.subtract(const Duration(days: 10)),
+      productName: 'Macaroni 500g',
+      quantity: 1,
+      sellingPriceSantim: 4000,
+      costPriceSantim: 2000,
+      paymentMethod: 'credit',
+    );
+    await tester.pumpWidget(MyApp(database: database));
     await tester.tap(find.text('Reports').last);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -622,21 +1006,18 @@ void main() {
     await tester.tap(find.text('Cash').first);
     await tester.pumpAndSettle();
     expect(find.text('2 sales'), findsOneWidget);
-    expect(find.text('Ambo Water × 2, Sugar × 1 kg'), findsOneWidget);
-    expect(
-      find.text('Fresh Milk 1L × 2, Sunflower Crisps × 3'),
-      findsOneWidget,
-    );
+    expect(find.text('Ambo Water 1L × 1 piece'), findsOneWidget);
+    expect(find.text('Fresh Milk 1L × 1 piece'), findsOneWidget);
 
     await tester.tap(find.text('Today'));
     await tester.pumpAndSettle();
     expect(find.text('1 sale'), findsOneWidget);
-    expect(find.text('Ambo Water × 2, Sugar × 1 kg'), findsOneWidget);
+    expect(find.text('Ambo Water 1L × 1 piece'), findsOneWidget);
 
     await tester.tap(find.text('Credit').first);
     await tester.pumpAndSettle();
-    expect(find.text('Coca-Cola × 3, Macaroni × 1'), findsOneWidget);
-    await tester.tap(find.text('Coca-Cola × 3, Macaroni × 1'));
+    expect(find.text('Sugar × 1 piece'), findsOneWidget);
+    await tester.tap(find.text('Sugar × 1 piece'));
     await tester.pumpAndSettle();
     expect(find.text('Sale Details'), findsOneWidget);
 
@@ -648,15 +1029,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Sugar');
     await tester.pumpAndSettle();
-    expect(find.text('2 sales'), findsOneWidget);
-    expect(find.text('Ambo Water × 2, Sugar × 1 kg'), findsOneWidget);
-    expect(find.text('Sugar × 3 kg, Macaroni 500g × 2'), findsOneWidget);
+    expect(find.text('1 sale'), findsOneWidget);
+    expect(find.text('Sugar × 1 piece'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Clear search'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Back to reports'));
     await tester.pumpAndSettle();
     expect(find.text('Sales & Profit'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('credit sale requires a selected customer', (

@@ -1,7 +1,6 @@
 // ignore_for_file: file_names
 
-import 'dart:math';
-
+import 'package:drift/drift.dart' hide Column;
 import 'package:material_ui/material_ui.dart';
 import 'package:ohana/core/navigation/app_navigation.dart';
 import 'package:ohana/core/presentation/widgets/app_bottom_navigation_bar.dart';
@@ -9,6 +8,8 @@ import 'package:ohana/core/presentation/widgets/app_offline_notice.dart';
 import 'package:ohana/core/presentation/widgets/app_screen_header.dart';
 import 'package:ohana/core/presentation/widgets/app_sync_status_pill.dart';
 import 'package:ohana/core/presentation/widgets/app_input_label.dart';
+import 'package:ohana/data/local/app_database.dart';
+import 'package:uuid/uuid.dart';
 
 const _forest = Color(0xFF0B3D2E);
 const _emerald = Color(0xFF12A876);
@@ -58,7 +59,6 @@ class _CreditCustomer {
     required this.balanceSantim,
     required this.history,
     this.lastPaymentDate,
-    this.overdueTag = '',
   });
 
   final String id;
@@ -66,12 +66,22 @@ class _CreditCustomer {
   final String phone;
   int balanceSantim;
   DateTime? lastPaymentDate;
-  String overdueTag;
   final List<_CreditEntry> history;
 }
 
+class _PaymentValidationException implements Exception {
+  const _PaymentValidationException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 class CreditScreen extends StatefulWidget {
-  const CreditScreen({super.key});
+  const CreditScreen({super.key, required this.database});
+
+  final AppDatabase database;
 
   @override
   State<CreditScreen> createState() => _CreditScreenState();
@@ -79,11 +89,22 @@ class CreditScreen extends StatefulWidget {
 
 class _CreditScreenState extends State<CreditScreen> {
   final _searchController = TextEditingController();
-  final List<_CreditCustomer> _customers = _seedCustomers();
+  final List<_CreditCustomer> _customers = [];
 
   _CreditFilter _activeFilter = _CreditFilter.all;
   _SyncStatus _syncStatus = _SyncStatus.synced;
   _CreditCustomer? _activeCustomer;
+  String _shopName = 'Abebe Mini Market';
+  String _shopId = '';
+  String _userId = '';
+  String? _loadError;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCreditData();
+  }
 
   @override
   void dispose() {
@@ -96,6 +117,166 @@ class _CreditScreenState extends State<CreditScreen> {
 
   int get _owingCount =>
       _customers.where((customer) => customer.balanceSantim > 0).length;
+
+  Future<void> _loadCreditData() async {
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+
+    try {
+      final database = widget.database;
+      final shop = await database.select(database.shops).getSingle();
+      _shopId = shop.id;
+      final users = await (database.select(
+        database.users,
+      )..where((user) => user.shopId.equals(shop.id))).get();
+      final activeUsers = users.where((user) => user.active).toList()
+        ..sort(
+          (first, second) => first.displayName.compareTo(second.displayName),
+        );
+      if (activeUsers.isEmpty) {
+        throw StateError('No active user is available for this shop.');
+      }
+
+      final customers =
+          await (database.select(database.customers)..where(
+                (customer) =>
+                    customer.shopId.equals(shop.id) &
+                    customer.deletedAt.isNull(),
+              ))
+              .get();
+      final customerById = {
+        for (final customer in customers) customer.id: customer,
+      };
+      final customerIds = customerById.keys.toList();
+      final creditSales = customerIds.isEmpty
+          ? <Sale>[]
+          : await (database.select(database.sales)..where(
+                  (sale) =>
+                      sale.shopId.equals(shop.id) &
+                      sale.paymentMethod.equals('credit') &
+                      sale.customerId.isIn(customerIds),
+                ))
+                .get();
+      final saleIds = creditSales.map((sale) => sale.id).toList();
+      final saleItems = saleIds.isEmpty
+          ? <SaleItem>[]
+          : await (database.select(
+              database.saleItems,
+            )..where((item) => item.saleId.isIn(saleIds))).get();
+      final saleItemsBySale = <String, List<SaleItem>>{};
+      for (final item in saleItems) {
+        saleItemsBySale.putIfAbsent(item.saleId, () => []).add(item);
+      }
+      final customerPayments = customerIds.isEmpty
+          ? <Payment>[]
+          : await (database.select(
+              database.payments,
+            )..where((payment) => payment.customerId.isIn(customerIds))).get();
+
+      final userNames = {for (final user in users) user.id: user.displayName};
+      final creditTotals = <String, int>{};
+      final paymentTotals = <String, int>{};
+      final lastPaymentDates = <String, DateTime>{};
+      final histories = <String, List<_CreditEntry>>{};
+
+      for (final sale in creditSales) {
+        final customerId = sale.customerId!;
+        final items = saleItemsBySale[sale.id] ?? [];
+        final saleAmount = items.fold<int>(
+          0,
+          (total, item) =>
+              total +
+              _roundRatio(
+                item.quantityInBaseUnits * item.sellingPriceSantimAtSale,
+                item.quantityPerSaleUnitAtSale,
+              ),
+        );
+        creditTotals.update(
+          customerId,
+          (total) => total + saleAmount,
+          ifAbsent: () => saleAmount,
+        );
+        histories
+            .putIfAbsent(customerId, () => [])
+            .add(
+              _CreditEntry(
+                id: sale.id,
+                type: _EntryType.sale,
+                date: sale.soldAt,
+                amountSantim: saleAmount,
+                recordedBy: userNames[sale.userId] ?? 'Unknown user',
+                items: items.map(_formatSaleItem).join(', '),
+              ),
+            );
+      }
+
+      for (final payment in customerPayments) {
+        paymentTotals.update(
+          payment.customerId,
+          (total) => total + payment.amountSantim,
+          ifAbsent: () => payment.amountSantim,
+        );
+        final previousDate = lastPaymentDates[payment.customerId];
+        if (previousDate == null || payment.paidAt.isAfter(previousDate)) {
+          lastPaymentDates[payment.customerId] = payment.paidAt;
+        }
+        histories
+            .putIfAbsent(payment.customerId, () => [])
+            .add(
+              _CreditEntry(
+                id: payment.id,
+                type: _EntryType.payment,
+                date: payment.paidAt,
+                amountSantim: payment.amountSantim,
+                recordedBy: userNames[payment.userId] ?? 'Unknown user',
+              ),
+            );
+      }
+
+      final loadedCustomers =
+          customers
+              .map(
+                (customer) => _CreditCustomer(
+                  id: customer.id,
+                  name: customer.name,
+                  phone: customer.phone,
+                  balanceSantim:
+                      (creditTotals[customer.id] ?? 0) -
+                      (paymentTotals[customer.id] ?? 0),
+                  lastPaymentDate: lastPaymentDates[customer.id],
+                  history: histories[customer.id] ?? [],
+                ),
+              )
+              .toList()
+            ..sort((first, second) => first.name.compareTo(second.name));
+      for (final customer in loadedCustomers) {
+        customer.history.sort(
+          (first, second) => second.date.compareTo(first.date),
+        );
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _shopName = shop.name;
+        _userId = activeUsers.first.id;
+        _customers
+          ..clear()
+          ..addAll(loadedCustomers);
+        _activeCustomer = loadedCustomers
+            .where((customer) => customer.id == _activeCustomer?.id)
+            .firstOrNull;
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = error.toString();
+      });
+    }
+  }
 
   List<_CreditCustomer> get _visibleCustomers {
     final query = _searchController.text.trim().toLowerCase();
@@ -141,60 +322,87 @@ class _CreditScreenState extends State<CreditScreen> {
         _buildHeader(),
         if (_syncStatus != _SyncStatus.synced) _buildOfflineBanner(),
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-            children: [
-              _buildSummaryCard(),
-              const SizedBox(height: 16),
-              _buildSearchField(),
-              const SizedBox(height: 12),
-              _buildFilterChips(),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  const Text(
-                    'Customers',
-                    style: TextStyle(
-                      color: _forest,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+          child: _isLoading
+              ? const Center(child: CircularProgressIndicator(color: _forest))
+              : _loadError != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Could not load credit data: $_loadError',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: _error),
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: _loadCreditData,
+                          child: const Text('Try again'),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '${customers.length} ${customers.length == 1 ? 'customer' : 'customers'}',
-                      style: const TextStyle(color: _mutedInk, fontSize: 12),
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                  children: [
+                    _buildSummaryCard(),
+                    const SizedBox(height: 16),
+                    _buildSearchField(),
+                    const SizedBox(height: 12),
+                    _buildFilterChips(),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        const Text(
+                          'Customers',
+                          style: TextStyle(
+                            color: _forest,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${customers.length} ${customers.length == 1 ? 'customer' : 'customers'}',
+                            style: const TextStyle(
+                              color: _mutedInk,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                        _AddCustomerButton(onPressed: _openAddCustomerSheet),
+                      ],
                     ),
-                  ),
-                  _AddCustomerButton(onPressed: _openAddCustomerSheet),
-                ],
-              ),
-              const SizedBox(height: 10),
-              if (noCustomers)
-                _buildEmptyState(
-                  icon: Icons.group_add_outlined,
-                  title: 'No customers yet',
-                  message: 'Add regular shop customers to track credit sales and repayments.',
-                  action: 'Add Customer',
-                  onPressed: _openAddCustomerSheet,
-                )
-              else if (noOwingCustomers)
-                _buildEmptyState(
-                  icon: Icons.verified_outlined,
-                  title: 'No outstanding debts',
-                  message: 'Every customer account is settled and up to date.',
-                )
-              else if (customers.isEmpty)
-                _buildEmptyState(
-                  icon: Icons.search_off,
-                  title: 'No matching customer',
-                  message: 'Check the name or phone number.',
-                )
-              else
-                _buildCustomerCards(customers),
-            ],
-          ),
+                    const SizedBox(height: 10),
+                    if (noCustomers)
+                      _buildEmptyState(
+                        icon: Icons.group_add_outlined,
+                        title: 'No customers yet',
+                        message: 'Add regular shop customers to track credit sales and repayments.',
+                        action: 'Add Customer',
+                        onPressed: _openAddCustomerSheet,
+                      )
+                    else if (noOwingCustomers)
+                      _buildEmptyState(
+                        icon: Icons.verified_outlined,
+                        title: 'No outstanding debts',
+                        message:
+                            'Every customer account is settled and up to date.',
+                      )
+                    else if (customers.isEmpty)
+                      _buildEmptyState(
+                        icon: Icons.search_off,
+                        title: 'No matching customer',
+                        message: 'Check the name or phone number.',
+                      )
+                    else
+                      _buildCustomerCards(customers),
+                  ],
+                ),
         ),
         AppBottomNavigationBar(
           selectedDestination: AppDestination.credit,
@@ -213,7 +421,7 @@ class _CreditScreenState extends State<CreditScreen> {
     };
     return AppScreenHeader(
       title: 'Credit',
-      subtitle: 'Abebe Mini Market',
+      subtitle: _shopName,
       trailing: AppSyncStatusPill(
         label: label,
         icon: icon,
@@ -459,11 +667,7 @@ class _CreditScreenState extends State<CreditScreen> {
   }
 
   Widget _buildCustomerDetails(_CreditCustomer customer) {
-    final status = customer.balanceSantim == 0
-        ? 'Paid off'
-        : customer.overdueTag.isNotEmpty
-        ? customer.overdueTag
-        : 'Active debt';
+    final status = customer.balanceSantim == 0 ? 'Paid off' : 'Active debt';
 
     return Column(
       children: [
@@ -658,6 +862,7 @@ class _CreditScreenState extends State<CreditScreen> {
     var mode = _PaymentMode.full;
     var awaitingConfirmation = false;
     var isSuccessful = false;
+    var isSaving = false;
     var errorMessage = '';
     var amountInput = '';
     var paidAmountSantim = 0;
@@ -689,7 +894,8 @@ class _CreditScreenState extends State<CreditScreen> {
             });
           }
 
-          void confirmPayment() {
+          Future<void> confirmPayment() async {
+            if (isSaving) return;
             final paymentAmount = currentAmountSantim();
             if (paymentAmount == null ||
                 paymentAmount <= 0 ||
@@ -707,9 +913,30 @@ class _CreditScreenState extends State<CreditScreen> {
               return;
             }
 
-            paidAmountSantim = paymentAmount;
-            _recordPayment(customer, paymentAmount);
-            setSheetState(() => isSuccessful = true);
+            setSheetState(() => isSaving = true);
+            try {
+              await _recordPayment(customer, paymentAmount);
+              paidAmountSantim = paymentAmount;
+              if (!sheetContext.mounted) return;
+              setSheetState(() {
+                isSaving = false;
+                isSuccessful = true;
+              });
+            } on _PaymentValidationException catch (error) {
+              if (!sheetContext.mounted) return;
+              setSheetState(() {
+                isSaving = false;
+                errorMessage = error.message;
+                awaitingConfirmation = false;
+              });
+            } catch (error) {
+              if (!sheetContext.mounted) return;
+              setSheetState(() {
+                isSaving = false;
+                errorMessage = 'Could not record payment: $error';
+                awaitingConfirmation = false;
+              });
+            }
           }
 
           return SafeArea(
@@ -842,6 +1069,17 @@ class _CreditScreenState extends State<CreditScreen> {
                                 ),
                               ],
                             ],
+                            if (mode == _PaymentMode.full &&
+                                errorMessage.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                errorMessage,
+                                style: const TextStyle(
+                                  color: _error,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 14),
                             Container(
                               padding: const EdgeInsets.all(14),
@@ -899,7 +1137,7 @@ class _CreditScreenState extends State<CreditScreen> {
                             SizedBox(
                               height: 52,
                               child: FilledButton(
-                                onPressed: confirmPayment,
+                                onPressed: isSaving ? null : confirmPayment,
                                 style: FilledButton.styleFrom(
                                   backgroundColor: _forest,
                                   foregroundColor: Colors.white,
@@ -908,7 +1146,9 @@ class _CreditScreenState extends State<CreditScreen> {
                                   ),
                                 ),
                                 child: Text(
-                                  awaitingConfirmation
+                                  isSaving
+                                      ? 'Saving Payment...'
+                                      : awaitingConfirmation
                                       ? 'Tap Again to Confirm'
                                       : 'Confirm Payment',
                                 ),
@@ -1004,21 +1244,113 @@ class _CreditScreenState extends State<CreditScreen> {
     );
   }
 
-  void _recordPayment(_CreditCustomer customer, int amountSantim) {
+  Future<void> _recordPayment(
+    _CreditCustomer customer,
+    int amountSantim,
+  ) async {
     final wasOffline = _syncStatus != _SyncStatus.synced;
     final now = DateTime.now();
+    final paymentId = const Uuid().v4();
+    final (remainingBalance, recordedBy) = await widget.database.transaction(
+      () async {
+        final database = widget.database;
+        final storedCustomer =
+            await (database.select(database.customers)..where(
+                  (row) =>
+                      row.id.equals(customer.id) &
+                      row.shopId.equals(_shopId) &
+                      row.deletedAt.isNull(),
+                ))
+                .getSingleOrNull();
+        if (storedCustomer == null) {
+          throw const _PaymentValidationException(
+            'This customer account is no longer available.',
+          );
+        }
+
+        final creditSales =
+            await (database.select(database.sales)..where(
+                  (sale) =>
+                      sale.shopId.equals(_shopId) &
+                      sale.customerId.equals(customer.id) &
+                      sale.paymentMethod.equals('credit'),
+                ))
+                .get();
+        final saleIds = creditSales.map((sale) => sale.id).toList();
+        final saleItems = saleIds.isEmpty
+            ? <SaleItem>[]
+            : await (database.select(
+                database.saleItems,
+              )..where((item) => item.saleId.isIn(saleIds))).get();
+        final creditTotal = saleItems.fold<int>(
+          0,
+          (total, item) =>
+              total +
+              _roundRatio(
+                item.quantityInBaseUnits * item.sellingPriceSantimAtSale,
+                item.quantityPerSaleUnitAtSale,
+              ),
+        );
+        final existingPayments = await (database.select(
+          database.payments,
+        )..where((payment) => payment.customerId.equals(customer.id))).get();
+        final paidTotal = existingPayments.fold<int>(
+          0,
+          (total, payment) => total + payment.amountSantim,
+        );
+        final currentBalance = creditTotal - paidTotal;
+        if (amountSantim <= 0) {
+          throw const _PaymentValidationException(
+            'Enter a payment greater than zero.',
+          );
+        }
+        if (amountSantim > currentBalance) {
+          throw const _PaymentValidationException(
+            'Payment exceeds the current outstanding balance.',
+          );
+        }
+
+        final user =
+            await (database.select(database.users)..where(
+                  (row) =>
+                      row.id.equals(_userId) &
+                      row.shopId.equals(_shopId) &
+                      row.active.equals(true),
+                ))
+                .getSingleOrNull();
+        if (user == null) {
+          throw const _PaymentValidationException(
+            'No active user is available to record this payment.',
+          );
+        }
+        await database
+            .into(database.payments)
+            .insert(
+              PaymentsCompanion.insert(
+                id: Value(paymentId),
+                customerId: customer.id,
+                amountSantim: amountSantim,
+                paidAt: now,
+                userId: user.id,
+                paymentMethod: const Value('cash'),
+              ),
+            );
+        return (currentBalance - amountSantim, user.displayName);
+      },
+    );
+
+    if (!mounted) return;
     setState(() {
-      customer.balanceSantim -= amountSantim;
+      customer.balanceSantim = remainingBalance;
       customer.lastPaymentDate = now;
-      if (customer.balanceSantim == 0) customer.overdueTag = '';
       customer.history.insert(
         0,
         _CreditEntry(
-          id: _newUuid(),
+          id: paymentId,
           type: _EntryType.payment,
           date: now,
           amountSantim: amountSantim,
-          recordedBy: 'Dawit',
+          recordedBy: recordedBy,
           pendingSync: wasOffline,
         ),
       );
@@ -1125,13 +1457,15 @@ class _CreditScreenState extends State<CreditScreen> {
                     SizedBox(
                       height: 52,
                       child: FilledButton(
-                        onPressed: () {
+                        onPressed: () async {
                           if (!formKey.currentState!.validate()) return;
-                          _addCustomer(
+                          final saved = await _addCustomer(
                             customerName.trim(),
                             customerPhone.trim(),
                           );
-                          Navigator.pop(sheetContext);
+                          if (saved && sheetContext.mounted) {
+                            Navigator.pop(sheetContext);
+                          }
                         },
                         style: FilledButton.styleFrom(
                           backgroundColor: _forest,
@@ -1153,20 +1487,44 @@ class _CreditScreenState extends State<CreditScreen> {
     );
   }
 
-  void _addCustomer(String name, String phone) {
-    setState(() {
-      _customers.insert(
-        0,
-        _CreditCustomer(
-          id: _newUuid(),
-          name: name,
-          phone: phone,
-          balanceSantim: 0,
-          history: [],
-        ),
-      );
-      if (_syncStatus != _SyncStatus.synced) _syncStatus = _SyncStatus.waiting;
-    });
+  Future<bool> _addCustomer(String name, String phone) async {
+    try {
+      final customer = await widget.database
+          .into(widget.database.customers)
+          .insertReturning(
+            CustomersCompanion.insert(
+              shopId: _shopId,
+              name: name,
+              phone: phone,
+            ),
+          );
+      if (!mounted) return false;
+      setState(() {
+        _customers.insert(
+          0,
+          _CreditCustomer(
+            id: customer.id,
+            name: customer.name,
+            phone: customer.phone,
+            balanceSantim: 0,
+            history: [],
+          ),
+        );
+        if (_syncStatus != _SyncStatus.synced) {
+          _syncStatus = _SyncStatus.waiting;
+        }
+      });
+      return true;
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text('Could not save customer: $error')),
+          );
+      }
+      return false;
+    }
   }
 
   void _cycleSyncStatus() {
@@ -1208,11 +1566,7 @@ class _CustomerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isOwing = customer.balanceSantim > 0;
-    final status = !isOwing
-        ? 'Paid off'
-        : customer.overdueTag.isNotEmpty
-        ? customer.overdueTag
-        : null;
+    final status = !isOwing ? 'Paid off' : null;
 
     return Material(
       color: Colors.white,
@@ -1545,239 +1899,20 @@ String _formatDateTime(DateTime date) {
   return '${_formatDate(date)} · $hour:$minute $period';
 }
 
-String _newUuid() {
-  final random = Random.secure();
-  final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-  bytes[6] = (bytes[6] & 0x0F) | 0x40;
-  bytes[8] = (bytes[8] & 0x3F) | 0x80;
-  final hex = bytes
-      .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-      .join();
-  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+int _roundRatio(int numerator, int denominator) {
+  if (denominator <= 0) {
+    throw StateError('A sale unit conversion must be greater than zero.');
+  }
+  return (numerator + denominator ~/ 2) ~/ denominator;
 }
 
-List<_CreditCustomer> _seedCustomers() {
-  _CreditEntry sale(
-    String id,
-    int year,
-    int month,
-    int day,
-    int hour,
-    int minute,
-    int amount,
-    String items,
-    String by,
-  ) => _CreditEntry(
-    id: id,
-    type: _EntryType.sale,
-    date: DateTime(year, month, day, hour, minute),
-    amountSantim: amount * 100,
-    items: items,
-    recordedBy: by,
-  );
-
-  _CreditEntry payment(
-    String id,
-    int year,
-    int month,
-    int day,
-    int hour,
-    int minute,
-    int amount,
-    String by,
-  ) => _CreditEntry(
-    id: id,
-    type: _EntryType.payment,
-    date: DateTime(year, month, day, hour, minute),
-    amountSantim: amount * 100,
-    recordedBy: by,
-  );
-
-  return [
-    _CreditCustomer(
-      id: '8f38c9a1-7f11-4cf1-9c31-001000000001',
-      name: 'Hana Bekele',
-      phone: '+251 91 452 8890',
-      balanceSantim: 185000,
-      lastPaymentDate: DateTime(2026, 11, 18),
-      overdueTag: 'Overdue',
-      history: [
-        sale(
-          '8f38c9a1-7f11-4cf1-9c31-001000000011',
-          2026,
-          12,
-          5,
-          16,
-          20,
-          1120,
-          'Sugar 5 kg, Sunflower Oil 2L',
-          'Selam',
-        ),
-        payment(
-          '8f38c9a1-7f11-4cf1-9c31-001000000012',
-          2026,
-          11,
-          18,
-          11,
-          10,
-          500,
-          'Dawit',
-        ),
-        sale(
-          '8f38c9a1-7f11-4cf1-9c31-001000000013',
-          2026,
-          11,
-          10,
-          9,
-          45,
-          870,
-          'Macaroni 500g × 6, Fresh Milk 1L × 3',
-          'Dawit',
-        ),
-        sale(
-          '8f38c9a1-7f11-4cf1-9c31-001000000014',
-          2026,
-          11,
-          2,
-          18,
-          5,
-          360,
-          'Ambo Water 1L × 8',
-          'Selam',
-        ),
-      ],
-    ),
-    _CreditCustomer(
-      id: '8f38c9a1-7f11-4cf1-9c31-002000000001',
-      name: 'Abebe Kebede',
-      phone: '+251 91 234 5678',
-      balanceSantim: 125000,
-      lastPaymentDate: DateTime(2026, 12, 14),
-      history: [
-        sale(
-          '8f38c9a1-7f11-4cf1-9c31-002000000011',
-          2026,
-          12,
-          21,
-          10,
-          30,
-          555,
-          'Ambo Water 1L × 6, Sugar 3 kg',
-          'Dawit',
-        ),
-        payment(
-          '8f38c9a1-7f11-4cf1-9c31-002000000012',
-          2026,
-          12,
-          14,
-          15,
-          15,
-          400,
-          'Selam',
-        ),
-        sale(
-          '8f38c9a1-7f11-4cf1-9c31-002000000013',
-          2026,
-          12,
-          10,
-          13,
-          5,
-          1095,
-          'Omo Detergent 500g × 4, Macaroni 500g × 6',
-          'Dawit',
-        ),
-      ],
-    ),
-    _CreditCustomer(
-      id: '8f38c9a1-7f11-4cf1-9c31-003000000001',
-      name: 'Dawit Tesfaye',
-      phone: '+251 92 710 3345',
-      balanceSantim: 78000,
-      lastPaymentDate: DateTime(2026, 11, 2),
-      overdueTag: 'Old debt',
-      history: [
-        payment(
-          '8f38c9a1-7f11-4cf1-9c31-003000000011',
-          2026,
-          11,
-          2,
-          17,
-          40,
-          300,
-          'Selam',
-        ),
-        sale(
-          '8f38c9a1-7f11-4cf1-9c31-003000000012',
-          2026,
-          10,
-          24,
-          11,
-          20,
-          1080,
-          'Cooking Oil 3L, Sugar 4 kg',
-          'Dawit',
-        ),
-      ],
-    ),
-    _CreditCustomer(
-      id: '8f38c9a1-7f11-4cf1-9c31-004000000001',
-      name: 'Meron Alemu',
-      phone: '+251 91 881 4410',
-      balanceSantim: 48000,
-      lastPaymentDate: DateTime(2026, 12, 19),
-      history: [
-        sale(
-          '8f38c9a1-7f11-4cf1-9c31-004000000011',
-          2026,
-          12,
-          20,
-          8,
-          50,
-          480,
-          'Fresh Milk 1L × 4',
-          'Selam',
-        ),
-        payment(
-          '8f38c9a1-7f11-4cf1-9c31-004000000012',
-          2026,
-          12,
-          19,
-          18,
-          10,
-          650,
-          'Dawit',
-        ),
-      ],
-    ),
-    _CreditCustomer(
-      id: '8f38c9a1-7f11-4cf1-9c31-005000000001',
-      name: 'Mekonnen Tadesse',
-      phone: '+251 91 109 3321',
-      balanceSantim: 0,
-      lastPaymentDate: DateTime(2026, 12, 21),
-      history: [
-        payment(
-          '8f38c9a1-7f11-4cf1-9c31-005000000011',
-          2026,
-          12,
-          21,
-          14,
-          0,
-          420,
-          'Dawit',
-        ),
-        sale(
-          '8f38c9a1-7f11-4cf1-9c31-005000000012',
-          2026,
-          12,
-          18,
-          12,
-          15,
-          420,
-          'Coca-Cola 500ml × 4, Sunflower Crisps × 6',
-          'Selam',
-        ),
-      ],
-    ),
-  ];
+String _formatSaleItem(SaleItem item) {
+  if (item.quantityPerSaleUnitAtSale <= 0) {
+    throw StateError('A sale item has an invalid unit conversion.');
+  }
+  final quantity = item.quantityInBaseUnits / item.quantityPerSaleUnitAtSale;
+  final formattedQuantity = quantity
+      .toStringAsFixed(3)
+      .replaceFirst(RegExp(r'\.?0+$'), '');
+  return '${item.productNameSnapshot} × $formattedQuantity ${item.unitLabelSnapshot}';
 }

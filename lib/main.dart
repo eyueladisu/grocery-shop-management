@@ -36,8 +36,10 @@ class MyApp extends StatelessWidget {
             SellScreen(database: database ?? appDatabase),
         AppNavigation.productsRoute: (_) =>
             ProductsScreen(database: database ?? appDatabase),
-        AppNavigation.creditRoute: (_) => const CreditScreen(),
-        AppNavigation.reportsRoute: (_) => const ReportsScreen(),
+        AppNavigation.creditRoute: (_) =>
+            CreditScreen(database: database ?? appDatabase),
+        AppNavigation.reportsRoute: (_) =>
+            ReportsScreen(database: database ?? appDatabase),
       },
       theme: ThemeData(
         useMaterial3: true,
