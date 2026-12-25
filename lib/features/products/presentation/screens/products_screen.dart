@@ -105,9 +105,16 @@ class _InventoryProduct {
 }
 
 class ProductsScreen extends StatefulWidget {
-  const ProductsScreen({super.key, required this.database});
+  const ProductsScreen({
+    super.key,
+    required this.database,
+    this.initialStatus = 'All',
+    this.openAddForm = false,
+  });
 
   final AppDatabase database;
+  final String initialStatus;
+  final bool openAddForm;
 
   @override
   State<ProductsScreen> createState() => _ProductsScreenState();
@@ -128,7 +135,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   final List<_InventoryProduct> _products = [];
   final List<String> _categories = [];
 
-  String _activeStatus = 'All';
+  late String _activeStatus;
   String _activeCategory = 'All Categories';
   _SyncStatus _syncStatus = _SyncStatus.synced;
   _ProductsView _view = _ProductsView.list;
@@ -154,7 +161,14 @@ class _ProductsScreenState extends State<ProductsScreen> {
   @override
   void initState() {
     super.initState();
-    _loadProducts();
+    _activeStatus = widget.initialStatus;
+    if (widget.openAddForm) {
+      _loadProducts().then((_) {
+        if (mounted && _loadError == null) _openForm();
+      });
+    } else {
+      _loadProducts();
+    }
   }
 
   @override

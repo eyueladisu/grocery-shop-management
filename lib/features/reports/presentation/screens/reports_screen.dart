@@ -155,9 +155,14 @@ class _ReportSale {
 }
 
 class ReportsScreen extends StatefulWidget {
-  const ReportsScreen({super.key, required this.database});
+  const ReportsScreen({
+    super.key,
+    required this.database,
+    this.showAllSales = false,
+  });
 
   final AppDatabase database;
+  final bool showAllSales;
 
   @override
   State<ReportsScreen> createState() => _ReportsScreenState();
@@ -173,7 +178,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   final _salesSearchController = TextEditingController();
   _SalesDateFilter _salesDateFilter = _SalesDateFilter.all;
   _SalesPaymentFilter _salesPaymentFilter = _SalesPaymentFilter.all;
-  bool _showAllSales = false;
+  late bool _showAllSales;
   String? _customRangeLabel;
   DateTimeRange? _customRange;
   _ChartPoint? _focusedPoint;
@@ -181,6 +186,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   void initState() {
     super.initState();
+    _showAllSales = widget.showAllSales;
     final reportStream = widget.database
         .customSelect(
           'SELECT 1',

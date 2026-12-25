@@ -294,6 +294,68 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('home shortcuts open their matching destinations', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    await tester.pumpWidget(MyApp(database: database));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add Product'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProductsScreen), findsOneWidget);
+    expect(find.text('Add Product'), findsWidgets);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Record Payment'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CreditScreen), findsOneWidget);
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Low Stock'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Low Stock'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProductsScreen), findsOneWidget);
+    expect(find.text('Low Stock'), findsWidgets);
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Expiring Soon'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Expiring Soon'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProductsScreen), findsOneWidget);
+    expect(find.text('Expiring Soon'), findsWidgets);
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('View All'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('View All'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReportsScreen), findsOneWidget);
+    expect(find.text('All Sales'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'sell screen supports adding an item and completing a cash sale',
     (WidgetTester tester) async {

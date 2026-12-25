@@ -9,6 +9,7 @@ class AppNavigation {
   static const productsRoute = '/products';
   static const creditRoute = '/credit';
   static const reportsRoute = '/reports';
+  static const developerInfoRoute = '/developer';
 
   static void goTo(BuildContext context, AppDestination destination) {
     final targetRoute = switch (destination) {

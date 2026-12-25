@@ -3,6 +3,7 @@ import 'package:ohana/core/navigation/app_navigation.dart';
 import 'package:ohana/data/local/app_database.dart';
 import 'package:ohana/features/credit/presentation/screens/credit_screen.dart';
 import 'package:ohana/features/home/presentation/screens/home_page.dart';
+import 'package:ohana/features/home/presentation/screens/developer_info_screen.dart';
 import 'package:ohana/features/products/presentation/screens/products_screen.dart';
 import 'package:ohana/features/reports/presentation/screens/reports_screen.dart';
 import 'package:ohana/features/sales/presentation/screens/sell_screen.dart';
@@ -33,14 +34,28 @@ class MyApp extends StatelessWidget {
       routes: {
         AppNavigation.homeRoute: (_) =>
             HomePage(database: database ?? appDatabase),
+        AppNavigation.developerInfoRoute: (_) => const DeveloperInfoScreen(),
         AppNavigation.sellRoute: (_) =>
             SellScreen(database: database ?? appDatabase),
-        AppNavigation.productsRoute: (_) =>
-            ProductsScreen(database: database ?? appDatabase),
+        AppNavigation.productsRoute: (context) {
+          final arguments = ModalRoute.of(context)?.settings.arguments;
+          final options = arguments is Map<String, Object?>
+              ? arguments
+              : const <String, Object?>{};
+          final initialStatus = options['status'];
+          return ProductsScreen(
+            database: database ?? appDatabase,
+            initialStatus: initialStatus is String ? initialStatus : 'All',
+            openAddForm: options['addForm'] == true,
+          );
+        },
         AppNavigation.creditRoute: (_) =>
             CreditScreen(database: database ?? appDatabase),
-        AppNavigation.reportsRoute: (_) =>
-            ReportsScreen(database: database ?? appDatabase),
+        AppNavigation.reportsRoute: (context) => ReportsScreen(
+          database: database ?? appDatabase,
+          showAllSales:
+              ModalRoute.of(context)?.settings.arguments == 'allSales',
+        ),
       },
       theme: ThemeData(
         useMaterial3: true,

@@ -337,12 +337,20 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  void _showNotReady(String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('$feature will be available soon.')),
-      );
+  void _openProducts({String status = 'All', bool addForm = false}) {
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppNavigation.productsRoute,
+      (route) => route.settings.name == AppNavigation.homeRoute,
+      arguments: <String, Object?>{'status': status, 'addForm': addForm},
+    );
+  }
+
+  void _openAllSales() {
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppNavigation.reportsRoute,
+      (route) => route.settings.name == AppNavigation.homeRoute,
+      arguments: 'allSales',
+    );
   }
 
   @override
@@ -509,7 +517,9 @@ class _HomePageState extends State<HomePage> {
                 ),
                 const SizedBox(width: 8),
                 InkWell(
-                  onTap: () => _showNotReady('Notifications'),
+                  onTap: () =>
+                      Navigator.of(context)
+                          .pushNamed(AppNavigation.developerInfoRoute),
                   borderRadius: BorderRadius.circular(30),
                   child: Container(
                     width: 36,
@@ -521,27 +531,10 @@ class _HomePageState extends State<HomePage> {
                         color: Colors.white.withValues(alpha: 0.2),
                       ),
                     ),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        const Icon(
-                          Icons.notifications,
-                          color: Colors.white,
-                          size: 19,
-                        ),
-                        Positioned(
-                          top: 7,
-                          right: 8,
-                          child: Container(
-                            width: 7,
-                            height: 7,
-                            decoration: const BoxDecoration(
-                              color: _orange,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ),
-                      ],
+                    child: const Icon(
+                      Icons.info_outline,
+                      color: Colors.white,
+                      size: 19,
                     ),
                   ),
                 ),
@@ -799,6 +792,7 @@ class _HomePageState extends State<HomePage> {
           child: _quickAction(
             icon: Icons.add_box_outlined,
             label: 'Add Product',
+            onTap: () => _openProducts(addForm: true),
           ),
         ),
         const SizedBox(width: 16),
@@ -806,18 +800,23 @@ class _HomePageState extends State<HomePage> {
           child: _quickAction(
             icon: Icons.account_balance_wallet_outlined,
             label: 'Record Payment',
+            onTap: () => AppNavigation.goTo(context, AppDestination.credit),
           ),
         ),
       ],
     );
   }
 
-  Widget _quickAction({required IconData icon, required String label}) {
+  Widget _quickAction({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(24),
       child: InkWell(
-        onTap: () => _showNotReady(label),
+        onTap: onTap,
         borderRadius: BorderRadius.circular(24),
         child: Container(
           constraints: const BoxConstraints(minHeight: 76),
@@ -864,6 +863,7 @@ class _HomePageState extends State<HomePage> {
                 subtitle:
                     '${data.lowStockCount} ${data.lowStockCount == 1 ? 'product' : 'products'}',
                 count: '${data.lowStockCount}',
+                status: 'Low Stock',
               ),
               const Divider(height: 1, color: _outline),
               _alertRow(
@@ -872,6 +872,7 @@ class _HomePageState extends State<HomePage> {
                 subtitle:
                     '${data.expiringProductCount} ${data.expiringProductCount == 1 ? 'product' : 'products'}',
                 count: '${data.expiringProductCount}',
+                status: 'Expiring Soon',
               ),
             ],
           ),
@@ -885,9 +886,10 @@ class _HomePageState extends State<HomePage> {
     required String title,
     required String subtitle,
     required String count,
+    required String status,
   }) {
     return InkWell(
-      onTap: () => _showNotReady(title),
+      onTap: () => _openProducts(status: status),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -1020,7 +1022,7 @@ class _HomePageState extends State<HomePage> {
           children: [
             const _SectionHeading('Recent Sales'),
             TextButton(
-              onPressed: () => _showNotReady('Sales history'),
+              onPressed: _openAllSales,
               style: TextButton.styleFrom(
                 foregroundColor: _forest,
                 padding: EdgeInsets.zero,
