@@ -231,6 +231,38 @@ class SyncState extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+class _DemoProduct {
+  const _DemoProduct({
+    required this.name,
+    required this.category,
+    required this.sellingUnitType,
+    required this.sellingUnitLabel,
+    required this.stockUnitLabel,
+    required this.baseStockUnit,
+    required this.stockUnitQuantity,
+    required this.saleUnitQuantity,
+    required this.costSantim,
+    required this.priceSantim,
+    required this.stockQuantity,
+    required this.threshold,
+    this.expiryDate,
+  });
+
+  final String name;
+  final String category;
+  final String sellingUnitType;
+  final String sellingUnitLabel;
+  final String stockUnitLabel;
+  final String baseStockUnit;
+  final int stockUnitQuantity;
+  final int saleUnitQuantity;
+  final int costSantim;
+  final int priceSantim;
+  final int stockQuantity;
+  final int threshold;
+  final DateTime? expiryDate;
+}
+
 @DriftDatabase(
   tables: [
     Shops,
@@ -252,6 +284,255 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'ohana'));
 
   AppDatabase.forTesting(super.executor);
+
+  Future<void> seedDemoDataIfEmpty() async {
+    await transaction(() async {
+      if ((await select(shops).get()).isNotEmpty) return;
+
+      final shopId = _uuid.v4();
+      final userId = _uuid.v4();
+      await into(shops).insert(
+        ShopsCompanion.insert(id: Value(shopId), name: 'Abebe Mini Market'),
+      );
+      await into(users).insert(
+        UsersCompanion.insert(
+          id: Value(userId),
+          shopId: shopId,
+          displayName: 'Demo User',
+          phone: '+251900000000',
+        ),
+      );
+
+      const categoryNames = [
+        'Beverages',
+        'Dairy',
+        'Bakery',
+        'Snacks',
+        'Grains',
+        'Household',
+      ];
+      final categoryIds = <String, String>{};
+      for (final name in categoryNames) {
+        final id = _uuid.v4();
+        categoryIds[name] = id;
+        await into(categories).insert(
+          CategoriesCompanion.insert(id: Value(id), shopId: shopId, name: name),
+        );
+      }
+
+      final now = DateTime.now();
+      final demoProducts = [
+        _DemoProduct(
+          name: 'Ambo Water 1L',
+          category: 'Beverages',
+          sellingUnitType: 'volume',
+          sellingUnitLabel: 'Volume (1L bottle)',
+          stockUnitLabel: 'bottles',
+          baseStockUnit: 'millilitre',
+          stockUnitQuantity: 1000,
+          saleUnitQuantity: 1000,
+          costSantim: 3200,
+          priceSantim: 4500,
+          stockQuantity: 24000,
+          threshold: 8000,
+          expiryDate: DateTime(2027, 3, 15),
+        ),
+        _DemoProduct(
+          name: 'Coca-Cola 500ml',
+          category: 'Beverages',
+          sellingUnitType: 'volume',
+          sellingUnitLabel: 'Volume (500ml bottle)',
+          stockUnitLabel: 'bottles',
+          baseStockUnit: 'millilitre',
+          stockUnitQuantity: 500,
+          saleUnitQuantity: 500,
+          costSantim: 4000,
+          priceSantim: 5500,
+          stockQuantity: 9000,
+          threshold: 3000,
+          expiryDate: DateTime(2027, 2, 20),
+        ),
+        _DemoProduct(
+          name: 'Fanta 500ml',
+          category: 'Beverages',
+          sellingUnitType: 'volume',
+          sellingUnitLabel: 'Volume (500ml bottle)',
+          stockUnitLabel: 'bottles',
+          baseStockUnit: 'millilitre',
+          stockUnitQuantity: 500,
+          saleUnitQuantity: 500,
+          costSantim: 4000,
+          priceSantim: 5500,
+          stockQuantity: 6000,
+          threshold: 3000,
+          expiryDate: DateTime(2027, 4, 12),
+        ),
+        _DemoProduct(
+          name: 'Fresh Milk 1L',
+          category: 'Dairy',
+          sellingUnitType: 'volume',
+          sellingUnitLabel: 'Volume (1L bottle)',
+          stockUnitLabel: 'bottles',
+          baseStockUnit: 'millilitre',
+          stockUnitQuantity: 1000,
+          saleUnitQuantity: 1000,
+          costSantim: 9500,
+          priceSantim: 12000,
+          stockQuantity: 3000,
+          threshold: 5000,
+          expiryDate: DateTime(2026, 12, 25),
+        ),
+        _DemoProduct(
+          name: 'Macaroni 500g',
+          category: 'Grains',
+          sellingUnitType: 'pack',
+          sellingUnitLabel: 'Pack (500g)',
+          stockUnitLabel: 'packs',
+          baseStockUnit: 'pack',
+          stockUnitQuantity: 1,
+          saleUnitQuantity: 1,
+          costSantim: 6800,
+          priceSantim: 8500,
+          stockQuantity: 30,
+          threshold: 10,
+          expiryDate: DateTime(2027, 8, 10),
+        ),
+        _DemoProduct(
+          name: 'Omo Detergent 500g',
+          category: 'Household',
+          sellingUnitType: 'pack',
+          sellingUnitLabel: 'Pack (500g)',
+          stockUnitLabel: 'packs',
+          baseStockUnit: 'pack',
+          stockUnitQuantity: 1,
+          saleUnitQuantity: 1,
+          costSantim: 11200,
+          priceSantim: 14000,
+          stockQuantity: 0,
+          threshold: 5,
+        ),
+        _DemoProduct(
+          name: 'Sliced White Bread',
+          category: 'Bakery',
+          sellingUnitType: 'piece',
+          sellingUnitLabel: 'Piece (Loaf)',
+          stockUnitLabel: 'loaves',
+          baseStockUnit: 'piece',
+          stockUnitQuantity: 1,
+          saleUnitQuantity: 1,
+          costSantim: 5000,
+          priceSantim: 6500,
+          stockQuantity: 4,
+          threshold: 5,
+          expiryDate: DateTime(2026, 12, 20),
+        ),
+        _DemoProduct(
+          name: 'Sugar',
+          category: 'Grains',
+          sellingUnitType: 'weight',
+          sellingUnitLabel: 'Weight (kg)',
+          stockUnitLabel: 'kg',
+          baseStockUnit: 'gram',
+          stockUnitQuantity: 1000,
+          saleUnitQuantity: 1000,
+          costSantim: 7800,
+          priceSantim: 9500,
+          stockQuantity: 15000,
+          threshold: 5000,
+        ),
+        _DemoProduct(
+          name: 'Sunflower Crisps',
+          category: 'Snacks',
+          sellingUnitType: 'singleFromPack',
+          sellingUnitLabel: 'Single item from a pack (12/pack)',
+          stockUnitLabel: 'packs',
+          baseStockUnit: 'piece',
+          stockUnitQuantity: 12,
+          saleUnitQuantity: 1,
+          costSantim: 2400,
+          priceSantim: 3500,
+          stockQuantity: 240,
+          threshold: 72,
+          expiryDate: DateTime(2027, 5, 5),
+        ),
+        _DemoProduct(
+          name: 'Yoghurt 250g',
+          category: 'Dairy',
+          sellingUnitType: 'piece',
+          sellingUnitLabel: 'Piece (250g cup)',
+          stockUnitLabel: 'cups',
+          baseStockUnit: 'piece',
+          stockUnitQuantity: 1,
+          saleUnitQuantity: 1,
+          costSantim: 5500,
+          priceSantim: 7500,
+          stockQuantity: 9,
+          threshold: 4,
+          expiryDate: DateTime(2026, 12, 26),
+        ),
+      ];
+
+      for (final demo in demoProducts) {
+        final productId = _uuid.v4();
+        final categoryId = categoryIds[demo.category]!;
+        await into(products).insert(
+          ProductsCompanion.insert(
+            id: Value(productId),
+            shopId: shopId,
+            categoryId: Value(categoryId),
+            name: demo.name,
+            baseStockUnit: demo.baseStockUnit,
+            reorderThreshold: demo.threshold,
+          ),
+        );
+        await into(productUnits).insert(
+          ProductUnitsCompanion.insert(
+            productId: productId,
+            label: demo.stockUnitLabel,
+            unitType: demo.sellingUnitType,
+            quantityInStockUnits: demo.stockUnitQuantity,
+            unitRole: 'stock',
+          ),
+        );
+        await into(productUnits).insert(
+          ProductUnitsCompanion.insert(
+            productId: productId,
+            label: demo.sellingUnitLabel,
+            unitType: demo.sellingUnitType,
+            quantityInStockUnits: demo.saleUnitQuantity,
+            sellingPriceSantim: Value(demo.priceSantim),
+            unitRole: 'sale',
+            isDefaultForSale: const Value(true),
+          ),
+        );
+
+        final batchId = _uuid.v4();
+        await into(stockBatches).insert(
+          StockBatchesCompanion.insert(
+            id: Value(batchId),
+            productId: productId,
+            receivedAt: now,
+            expiryDate: Value(demo.expiryDate),
+            receivedQuantity: demo.stockQuantity,
+            purchaseCostSantimPerStockUnit: demo.costSantim,
+          ),
+        );
+        if (demo.stockQuantity > 0) {
+          await into(stockMovements).insert(
+            StockMovementsCompanion.insert(
+              productId: productId,
+              batchId: Value(batchId),
+              movementType: 'opening_balance',
+              quantityDelta: demo.stockQuantity,
+              occurredAt: now,
+              userId: userId,
+              note: const Value('First-launch demo stock'),
+            ),
+          );
+        }
+      }
+    });
+  }
 
   @override
   int get schemaVersion => 1;

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ohana/core/navigation/app_navigation.dart';
+import 'package:ohana/data/local/app_database.dart';
 import 'package:ohana/features/credit/presentation/screens/credit_screen.dart';
 import 'package:ohana/features/home/presentation/screens/home_page.dart';
 import 'package:ohana/features/products/presentation/screens/products_screen.dart';
@@ -9,12 +10,19 @@ import 'package:ohana/features/sales/presentation/screens/sell_screen.dart';
 const _emerald = Color(0xFF12A876);
 const _cream = Color(0xFFFBF9F3);
 
-void main() {
-  runApp(const MyApp());
+final appDatabase = AppDatabase();
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final database = appDatabase;
+  await database.seedDemoDataIfEmpty();
+  runApp(MyApp(database: database));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.database});
+
+  final AppDatabase? database;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +33,8 @@ class MyApp extends StatelessWidget {
       routes: {
         AppNavigation.homeRoute: (_) => const HomePage(),
         AppNavigation.sellRoute: (_) => const SellScreen(),
-        AppNavigation.productsRoute: (_) => const ProductsScreen(),
+        AppNavigation.productsRoute: (_) =>
+            ProductsScreen(database: database ?? appDatabase),
         AppNavigation.creditRoute: (_) => const CreditScreen(),
         AppNavigation.reportsRoute: (_) => const ReportsScreen(),
       },

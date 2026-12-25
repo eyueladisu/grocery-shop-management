@@ -1,7 +1,4 @@
-// ignore_for_file: file_names
-
-import 'dart:math';
-
+import 'package:drift/drift.dart' hide Column;
 import 'package:material_ui/material_ui.dart';
 import 'package:ohana/core/navigation/app_navigation.dart';
 import 'package:ohana/core/presentation/widgets/app_bottom_navigation_bar.dart';
@@ -9,6 +6,8 @@ import 'package:ohana/core/presentation/widgets/app_input_label.dart';
 import 'package:ohana/core/presentation/widgets/app_offline_notice.dart';
 import 'package:ohana/core/presentation/widgets/app_screen_header.dart';
 import 'package:ohana/core/presentation/widgets/app_sync_status_pill.dart';
+import 'package:ohana/data/local/app_database.dart';
+import 'package:uuid/uuid.dart';
 
 const _forest = Color(0xFF0B3D2E);
 const _orange = Color(0xFFFF9F1C);
@@ -39,6 +38,22 @@ enum _SellingUnitType {
   final String label;
 }
 
+class _ProductUnitConfig {
+  const _ProductUnitConfig({
+    required this.baseStockUnit,
+    required this.stockUnitLabel,
+    required this.stockUnitQuantity,
+    required this.saleUnitQuantity,
+    required this.saleUnitLabel,
+  });
+
+  final String baseStockUnit;
+  final String stockUnitLabel;
+  final int stockUnitQuantity;
+  final int saleUnitQuantity;
+  final String saleUnitLabel;
+}
+
 class _InventoryProduct {
   _InventoryProduct({
     required this.id,
@@ -50,10 +65,12 @@ class _InventoryProduct {
     required this.priceSantim,
     required this.stock,
     required this.unit,
+    required this.baseStockUnit,
+    required this.stockUnitQuantity,
+    required this.saleUnitQuantity,
     required this.threshold,
     required this.expiry,
     required this.itemsPerPack,
-    this.pendingSync = false,
   });
 
   final String id;
@@ -65,10 +82,13 @@ class _InventoryProduct {
   int priceSantim;
   double stock;
   String unit;
+  String baseStockUnit;
+  int stockUnitQuantity;
+  int saleUnitQuantity;
   double threshold;
   DateTime? expiry;
   int? itemsPerPack;
-  bool pendingSync;
+  bool pendingSync = false;
 
   _InventoryStatus get status {
     if (stock <= 0) return _InventoryStatus.out;
@@ -85,7 +105,9 @@ class _InventoryProduct {
 }
 
 class ProductsScreen extends StatefulWidget {
-  const ProductsScreen({super.key});
+  const ProductsScreen({super.key, required this.database});
+
+  final AppDatabase database;
 
   @override
   State<ProductsScreen> createState() => _ProductsScreenState();
@@ -103,15 +125,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
   final _unitController = TextEditingController();
   final _thresholdController = TextEditingController();
 
-  final List<_InventoryProduct> _products = _seedProducts();
-  final List<String> _categories = [
-    'Beverages',
-    'Dairy',
-    'Bakery',
-    'Snacks',
-    'Grains',
-    'Household',
-  ];
+  final List<_InventoryProduct> _products = [];
+  final List<String> _categories = [];
 
   String _activeStatus = 'All';
   String _activeCategory = 'All Categories';
@@ -121,9 +136,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
   _InventoryProduct? _editingProduct;
   _SellingUnitType _selectedUnitType = _SellingUnitType.piece;
   DateTime? _formExpiryDate;
-  String _selectedCategory = 'Beverages';
+  String _selectedCategory = '';
   bool _formReturnToDetails = false;
-  int _catalogCount = 48;
+  int _catalogCount = 0;
+  bool _isLoading = true;
+  String? _loadError;
+  late String _shopId;
+  late String _userId;
 
   static const _statusFilters = [
     'All',
@@ -131,6 +150,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
     'Expiring Soon',
     'Expired',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProducts();
+  }
 
   @override
   void dispose() {
@@ -144,6 +169,188 @@ class _ProductsScreenState extends State<ProductsScreen> {
     _unitController.dispose();
     _thresholdController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadProducts() async {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _loadError = null;
+      });
+    }
+
+    try {
+      final shop = await widget.database
+          .select(widget.database.shops)
+          .getSingle();
+      final users =
+          await (widget.database.select(widget.database.users)..where(
+                (user) =>
+                    user.shopId.equals(shop.id) & user.active.equals(true),
+              ))
+              .get();
+      if (users.isEmpty) {
+        throw StateError('No active user is available for this shop.');
+      }
+
+      final categoryRows =
+          await (widget.database.select(widget.database.categories)..where(
+                (category) =>
+                    category.shopId.equals(shop.id) &
+                    category.deletedAt.isNull(),
+              ))
+              .get();
+      final productRows =
+          await (widget.database.select(widget.database.products)..where(
+                (product) =>
+                    product.shopId.equals(shop.id) & product.deletedAt.isNull(),
+              ))
+              .get();
+      final productIds = productRows.map((product) => product.id).toList();
+      final unitRows = <ProductUnit>[];
+      final batchRows = <StockBatche>[];
+      final movementRows = <StockMovement>[];
+      if (productIds.isNotEmpty) {
+        unitRows.addAll(
+          await (widget.database.select(
+            widget.database.productUnits,
+          )..where((unit) => unit.productId.isIn(productIds))).get(),
+        );
+        batchRows.addAll(
+          await (widget.database.select(
+            widget.database.stockBatches,
+          )..where((batch) => batch.productId.isIn(productIds))).get(),
+        );
+        movementRows.addAll(
+          await (widget.database.select(
+            widget.database.stockMovements,
+          )..where((movement) => movement.productId.isIn(productIds))).get(),
+        );
+      }
+
+      final categoriesById = {
+        for (final category in categoryRows) category.id: category.name,
+      };
+      final unitsByProduct = <String, List<ProductUnit>>{};
+      for (final unit in unitRows) {
+        unitsByProduct.putIfAbsent(unit.productId, () => []).add(unit);
+      }
+      final batchesByProduct = <String, List<StockBatche>>{};
+      for (final batch in batchRows) {
+        batchesByProduct.putIfAbsent(batch.productId, () => []).add(batch);
+      }
+      final stockByProduct = <String, int>{};
+      final stockByBatch = <String, int>{};
+      for (final movement in movementRows) {
+        stockByProduct.update(
+          movement.productId,
+          (quantity) => quantity + movement.quantityDelta,
+          ifAbsent: () => movement.quantityDelta,
+        );
+        final batchId = movement.batchId;
+        if (batchId != null) {
+          stockByBatch.update(
+            batchId,
+            (quantity) => quantity + movement.quantityDelta,
+            ifAbsent: () => movement.quantityDelta,
+          );
+        }
+      }
+
+      final loadedProducts = <_InventoryProduct>[];
+      for (final row in productRows) {
+        final productUnits = unitsByProduct[row.id] ?? [];
+        if (productUnits.isEmpty) {
+          throw StateError('Product "${row.name}" has no unit records.');
+        }
+        final saleUnit = productUnits.firstWhere(
+          (unit) => unit.unitRole == 'sale',
+          orElse: () => productUnits.first,
+        );
+        final stockUnit = productUnits.firstWhere(
+          (unit) => unit.unitRole == 'stock',
+          orElse: () => saleUnit,
+        );
+        if (stockUnit.quantityInStockUnits <= 0) {
+          throw StateError('Product "${row.name}" has an invalid stock unit.');
+        }
+
+        final productBatches = batchesByProduct[row.id] ?? [];
+        productBatches.sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
+        final expiryBatches =
+            productBatches
+                .where(
+                  (batch) =>
+                      batch.expiryDate != null &&
+                      (stockByBatch[batch.id] ?? batch.receivedQuantity) > 0,
+                )
+                .toList()
+              ..sort((a, b) => a.expiryDate!.compareTo(b.expiryDate!));
+        final sellingUnitType = _SellingUnitType.values.firstWhere(
+          (unitType) => unitType.name == saleUnit.unitType,
+          orElse: () => _SellingUnitType.piece,
+        );
+        final baseStockQuantity = stockByProduct[row.id] ?? 0;
+        loadedProducts.add(
+          _InventoryProduct(
+            id: row.id,
+            name: row.name,
+            category: categoriesById[row.categoryId] ?? 'Uncategorised',
+            sellingUnitType: sellingUnitType,
+            sellingUnitLabel: saleUnit.label,
+            costSantim: productBatches.isEmpty
+                ? 0
+                : productBatches.first.purchaseCostSantimPerStockUnit,
+            priceSantim: saleUnit.sellingPriceSantim ?? 0,
+            stock: baseStockQuantity / stockUnit.quantityInStockUnits,
+            unit: stockUnit.label,
+            baseStockUnit: row.baseStockUnit,
+            stockUnitQuantity: stockUnit.quantityInStockUnits,
+            saleUnitQuantity: saleUnit.quantityInStockUnits,
+            threshold: row.reorderThreshold / stockUnit.quantityInStockUnits,
+            expiry: expiryBatches.isEmpty
+                ? null
+                : expiryBatches.first.expiryDate,
+            itemsPerPack: sellingUnitType == _SellingUnitType.singleFromPack
+                ? stockUnit.quantityInStockUnits
+                : null,
+          ),
+        );
+      }
+      loadedProducts.sort(
+        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+      );
+
+      if (!mounted) return;
+      _shopId = shop.id;
+      _userId = users.first.id;
+      final productsById = {
+        for (final product in loadedProducts) product.id: product,
+      };
+      setState(() {
+        _products
+          ..clear()
+          ..addAll(loadedProducts);
+        _categories
+          ..clear()
+          ..addAll(categoryRows.map((category) => category.name));
+        _catalogCount = loadedProducts.length;
+        _activeProduct = _activeProduct == null
+            ? null
+            : productsById[_activeProduct!.id];
+        _editingProduct = _editingProduct == null
+            ? null
+            : productsById[_editingProduct!.id];
+        _isLoading = false;
+        _loadError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = error.toString();
+      });
+    }
   }
 
   List<_InventoryProduct> get _visibleProducts {
@@ -221,7 +428,28 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     ),
                     const SizedBox(height: 8),
                     Expanded(
-                      child: _products.isEmpty
+                      child: _isLoading
+                          ? const Center(
+                              child: CircularProgressIndicator(color: _forest),
+                            )
+                          : _loadError != null
+                          ? Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Could not load products: $_loadError',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(color: _error),
+                                  ),
+                                  TextButton(
+                                    onPressed: _loadProducts,
+                                    child: const Text('Try again'),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : _products.isEmpty
                           ? _buildEmptyInventory()
                           : visibleProducts.isEmpty
                           ? _buildNoMatchingProducts()
@@ -1363,7 +1591,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
   void _openForm({_InventoryProduct? product}) {
     _editingProduct = product;
     _formReturnToDetails = product != null;
-    _selectedCategory = product?.category ?? 'Beverages';
+    _selectedCategory =
+        product?.category ??
+        (_categories.contains('Beverages')
+            ? 'Beverages'
+            : _categories.isEmpty
+            ? '__new__'
+            : _categories.first);
     _selectedUnitType = product?.sellingUnitType ?? _SellingUnitType.piece;
     _formExpiryDate = product?.expiry;
     _nameController.text = product?.name ?? '';
@@ -1402,19 +1636,175 @@ class _ProductsScreenState extends State<ProductsScreen> {
     if (chosen != null) setState(() => _formExpiryDate = chosen);
   }
 
-  void _saveProduct() {
-    if (!_formKey.currentState!.validate()) return;
-
-    var category = _selectedCategory;
-    if (category == '__new__') {
-      category = _newCategoryController.text.trim();
-      if (!_categories.contains(category)) {
-        _categories.add(category);
-        _categories.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-      }
-      _selectedCategory = category;
+  _ProductUnitConfig _unitConfig(
+    _SellingUnitType unitType,
+    String stockUnitLabel,
+    int? itemsPerPack,
+    _InventoryProduct? existingProduct,
+  ) {
+    final normalizedUnit = stockUnitLabel.trim().toLowerCase();
+    if (existingProduct != null &&
+        unitType == existingProduct.sellingUnitType &&
+        stockUnitLabel == existingProduct.unit &&
+        (unitType != _SellingUnitType.singleFromPack ||
+            itemsPerPack == existingProduct.itemsPerPack)) {
+      return _ProductUnitConfig(
+        baseStockUnit: existingProduct.baseStockUnit,
+        stockUnitLabel: stockUnitLabel,
+        stockUnitQuantity: existingProduct.stockUnitQuantity,
+        saleUnitQuantity: existingProduct.saleUnitQuantity,
+        saleUnitLabel: existingProduct.sellingUnitLabel,
+      );
     }
 
+    return switch (unitType) {
+      _SellingUnitType.weight => _ProductUnitConfig(
+        baseStockUnit: 'gram',
+        stockUnitLabel: stockUnitLabel,
+        stockUnitQuantity:
+            normalizedUnit == 'kg' ||
+                normalizedUnit == 'kilogram' ||
+                normalizedUnit == 'kilograms'
+            ? 1000
+            : 1,
+        saleUnitQuantity:
+            normalizedUnit == 'kg' ||
+                normalizedUnit == 'kilogram' ||
+                normalizedUnit == 'kilograms'
+            ? 1000
+            : 1,
+        saleUnitLabel: unitType.label,
+      ),
+      _SellingUnitType.volume =>
+        normalizedUnit == 'ml' ||
+                normalizedUnit == 'millilitre' ||
+                normalizedUnit == 'millilitres' ||
+                normalizedUnit == 'l' ||
+                normalizedUnit == 'litre' ||
+                normalizedUnit == 'litres' ||
+                normalizedUnit == 'liter' ||
+                normalizedUnit == 'liters'
+            ? _ProductUnitConfig(
+                baseStockUnit: 'millilitre',
+                stockUnitLabel: stockUnitLabel,
+                stockUnitQuantity:
+                    normalizedUnit == 'l' ||
+                        normalizedUnit == 'litre' ||
+                        normalizedUnit == 'litres' ||
+                        normalizedUnit == 'liter' ||
+                        normalizedUnit == 'liters'
+                    ? 1000
+                    : 1,
+                saleUnitQuantity:
+                    normalizedUnit == 'l' ||
+                        normalizedUnit == 'litre' ||
+                        normalizedUnit == 'litres' ||
+                        normalizedUnit == 'liter' ||
+                        normalizedUnit == 'liters'
+                    ? 1000
+                    : 1,
+                saleUnitLabel: unitType.label,
+              )
+            : _ProductUnitConfig(
+                baseStockUnit: 'piece',
+                stockUnitLabel: stockUnitLabel,
+                stockUnitQuantity: 1,
+                saleUnitQuantity: 1,
+                saleUnitLabel: unitType.label,
+              ),
+      _SellingUnitType.piece => _ProductUnitConfig(
+        baseStockUnit: 'piece',
+        stockUnitLabel: stockUnitLabel,
+        stockUnitQuantity: 1,
+        saleUnitQuantity: 1,
+        saleUnitLabel: unitType.label,
+      ),
+      _SellingUnitType.pack => _ProductUnitConfig(
+        baseStockUnit: 'pack',
+        stockUnitLabel: stockUnitLabel,
+        stockUnitQuantity: 1,
+        saleUnitQuantity: 1,
+        saleUnitLabel: unitType.label,
+      ),
+      _SellingUnitType.singleFromPack => _ProductUnitConfig(
+        baseStockUnit: 'piece',
+        stockUnitLabel: stockUnitLabel,
+        stockUnitQuantity: itemsPerPack ?? 1,
+        saleUnitQuantity: 1,
+        saleUnitLabel: 'Single item from a pack (${itemsPerPack ?? 1}/pack)',
+      ),
+    };
+  }
+
+  Future<String> _categoryId(String name) async {
+    final rows = await (widget.database.select(
+      widget.database.categories,
+    )..where((category) => category.shopId.equals(_shopId))).get();
+    for (final row in rows) {
+      if (row.name.toLowerCase() == name.toLowerCase()) return row.id;
+    }
+
+    final id = const Uuid().v4();
+    await widget.database
+        .into(widget.database.categories)
+        .insert(
+          CategoriesCompanion.insert(
+            id: Value(id),
+            shopId: _shopId,
+            name: name,
+          ),
+        );
+    return id;
+  }
+
+  Future<void> _upsertProductUnit({
+    required ProductUnit? existing,
+    required String productId,
+    required String label,
+    required String unitType,
+    required int quantityInStockUnits,
+    required String unitRole,
+    required int? sellingPriceSantim,
+    required bool isDefaultForSale,
+  }) async {
+    if (existing == null) {
+      await widget.database
+          .into(widget.database.productUnits)
+          .insert(
+            ProductUnitsCompanion.insert(
+              productId: productId,
+              label: label,
+              unitType: unitType,
+              quantityInStockUnits: quantityInStockUnits,
+              sellingPriceSantim: Value(sellingPriceSantim),
+              unitRole: unitRole,
+              isDefaultForSale: Value(isDefaultForSale),
+            ),
+          );
+      return;
+    }
+
+    await (widget.database.update(
+      widget.database.productUnits,
+    )..where((unit) => unit.id.equals(existing.id))).write(
+      ProductUnitsCompanion(
+        label: Value(label),
+        unitType: Value(unitType),
+        quantityInStockUnits: Value(quantityInStockUnits),
+        sellingPriceSantim: Value(sellingPriceSantim),
+        unitRole: Value(unitRole),
+        isDefaultForSale: Value(isDefaultForSale),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> _saveProduct() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final category = _selectedCategory == '__new__'
+        ? _newCategoryController.text.trim()
+        : _selectedCategory;
     final cost = _parseBirr(_costController.text)!;
     final price = _parseBirr(_priceController.text)!;
     final itemsPerPack = _selectedUnitType == _SellingUnitType.singleFromPack
@@ -1422,56 +1812,183 @@ class _ProductsScreenState extends State<ProductsScreen> {
         : null;
     final stock = double.parse(_stockController.text);
     final threshold = double.tryParse(_thresholdController.text) ?? 5;
-    final label = _selectedUnitType == _SellingUnitType.singleFromPack
-        ? 'Single item from a pack ($itemsPerPack/pack)'
-        : _selectedUnitType.label;
+    final stockUnitLabel = _unitController.text.trim();
+    final unitConfig = _unitConfig(
+      _selectedUnitType,
+      stockUnitLabel,
+      itemsPerPack,
+      _editingProduct,
+    );
+    final desiredStock = (stock * unitConfig.stockUnitQuantity).round();
+    final desiredThreshold = (threshold * unitConfig.stockUnitQuantity).round();
+    final productId = _editingProduct?.id ?? const Uuid().v4();
+    final now = DateTime.now();
 
-    setState(() {
-      if (_editingProduct == null) {
-        _products.add(
-          _InventoryProduct(
-            id: _newUuid(),
-            name: _nameController.text.trim(),
-            category: category,
-            sellingUnitType: _selectedUnitType,
-            sellingUnitLabel: label,
-            costSantim: cost,
-            priceSantim: price,
-            stock: stock,
-            unit: _unitController.text.trim(),
-            threshold: threshold,
-            expiry: _formExpiryDate,
-            itemsPerPack: itemsPerPack,
-            pendingSync: _syncStatus != _SyncStatus.synced,
-          ),
-        );
-        _catalogCount++;
-        _activeProduct = null;
-        _view = _ProductsView.list;
-      } else {
-        final product = _editingProduct!;
-        product
-          ..name = _nameController.text.trim()
-          ..category = category
-          ..sellingUnitType = _selectedUnitType
-          ..sellingUnitLabel = label
-          ..costSantim = cost
-          ..priceSantim = price
-          ..stock = stock
-          ..unit = _unitController.text.trim()
-          ..threshold = threshold
-          ..expiry = _formExpiryDate
-          ..itemsPerPack = itemsPerPack;
-        if (_syncStatus != _SyncStatus.synced) {
-          product.pendingSync = true;
+    try {
+      await widget.database.transaction(() async {
+        final categoryId = await _categoryId(category);
+        final editingProduct = _editingProduct;
+        if (editingProduct != null &&
+            editingProduct.baseStockUnit != unitConfig.baseStockUnit) {
+          throw StateError(
+            'The stock measurement type cannot be changed after a product is created.',
+          );
         }
-        _activeProduct = product;
-        _view = _ProductsView.details;
-      }
-      if (_syncStatus != _SyncStatus.synced) {
-        _syncStatus = _SyncStatus.waiting;
-      }
-    });
+
+        if (editingProduct == null) {
+          await widget.database
+              .into(widget.database.products)
+              .insert(
+                ProductsCompanion.insert(
+                  id: Value(productId),
+                  shopId: _shopId,
+                  categoryId: Value(categoryId),
+                  name: _nameController.text.trim(),
+                  baseStockUnit: unitConfig.baseStockUnit,
+                  reorderThreshold: desiredThreshold,
+                ),
+              );
+        } else {
+          await (widget.database.update(
+            widget.database.products,
+          )..where((product) => product.id.equals(productId))).write(
+            ProductsCompanion(
+              categoryId: Value(categoryId),
+              name: Value(_nameController.text.trim()),
+              baseStockUnit: Value(unitConfig.baseStockUnit),
+              reorderThreshold: Value(desiredThreshold),
+              updatedAt: Value(now),
+            ),
+          );
+        }
+
+        final existingUnits = await (widget.database.select(
+          widget.database.productUnits,
+        )..where((unit) => unit.productId.equals(productId))).get();
+        final stockUnit = existingUnits
+            .where((unit) => unit.unitRole == 'stock')
+            .firstOrNull;
+        final saleUnit = existingUnits
+            .where((unit) => unit.unitRole == 'sale')
+            .firstOrNull;
+        await _upsertProductUnit(
+          existing: stockUnit,
+          productId: productId,
+          label: unitConfig.stockUnitLabel,
+          unitType: _selectedUnitType.name,
+          quantityInStockUnits: unitConfig.stockUnitQuantity,
+          unitRole: 'stock',
+          sellingPriceSantim: null,
+          isDefaultForSale: false,
+        );
+        await _upsertProductUnit(
+          existing: saleUnit,
+          productId: productId,
+          label: unitConfig.saleUnitLabel,
+          unitType: _selectedUnitType.name,
+          quantityInStockUnits: unitConfig.saleUnitQuantity,
+          unitRole: 'sale',
+          sellingPriceSantim: price,
+          isDefaultForSale: true,
+        );
+
+        final movements = await (widget.database.select(
+          widget.database.stockMovements,
+        )..where((movement) => movement.productId.equals(productId))).get();
+        final currentStock = movements.fold<int>(
+          0,
+          (sum, movement) => sum + movement.quantityDelta,
+        );
+        final stockChange = desiredStock - currentStock;
+        final batches =
+            await (widget.database.select(
+                widget.database.stockBatches,
+              )..where((batch) => batch.productId.equals(productId))).get()
+              ..sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
+
+        if (editingProduct == null || stockChange > 0 || batches.isEmpty) {
+          final batchId = const Uuid().v4();
+          await widget.database
+              .into(widget.database.stockBatches)
+              .insert(
+                StockBatchesCompanion.insert(
+                  id: Value(batchId),
+                  productId: productId,
+                  receivedAt: now,
+                  expiryDate: Value(_formExpiryDate),
+                  receivedQuantity: editingProduct == null
+                      ? desiredStock
+                      : stockChange > 0
+                      ? stockChange
+                      : 0,
+                  purchaseCostSantimPerStockUnit: cost,
+                ),
+              );
+          if (editingProduct == null && desiredStock > 0 || stockChange > 0) {
+            await widget.database
+                .into(widget.database.stockMovements)
+                .insert(
+                  StockMovementsCompanion.insert(
+                    productId: productId,
+                    batchId: Value(batchId),
+                    movementType: editingProduct == null
+                        ? 'opening_balance'
+                        : 'stock_adjustment',
+                    quantityDelta: editingProduct == null
+                        ? desiredStock
+                        : stockChange,
+                    occurredAt: now,
+                    userId: _userId,
+                  ),
+                );
+          }
+        } else {
+          await (widget.database.update(
+            widget.database.stockBatches,
+          )..where((batch) => batch.id.equals(batches.first.id))).write(
+            StockBatchesCompanion(
+              expiryDate: Value(_formExpiryDate),
+              purchaseCostSantimPerStockUnit: Value(cost),
+            ),
+          );
+          if (stockChange != 0) {
+            await widget.database
+                .into(widget.database.stockMovements)
+                .insert(
+                  StockMovementsCompanion.insert(
+                    productId: productId,
+                    movementType: 'stock_adjustment',
+                    quantityDelta: stockChange,
+                    occurredAt: now,
+                    userId: _userId,
+                  ),
+                );
+          }
+        }
+      });
+
+      await _loadProducts();
+      if (!mounted) return;
+      setState(() {
+        final savedProduct = _products
+            .where((product) => product.id == productId)
+            .firstOrNull;
+        if (_syncStatus != _SyncStatus.synced) {
+          if (savedProduct != null) savedProduct.pendingSync = true;
+          _syncStatus = _SyncStatus.waiting;
+        }
+        _selectedCategory = category;
+        _activeProduct = _editingProduct == null ? null : savedProduct;
+        _view = _editingProduct == null
+            ? _ProductsView.list
+            : _ProductsView.details;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not save product: $error')));
+    }
   }
 
   Future<void> _showRestockSheet(_InventoryProduct product) async {
@@ -1597,19 +2114,70 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   SizedBox(
                     height: 56,
                     child: FilledButton(
-                      onPressed: () {
+                      onPressed: () async {
                         if (quantity <= 0) {
                           setSheetState(() => showError = true);
                           return;
                         }
-                        setState(() {
-                          product.stock += quantity;
-                          if (_syncStatus != _SyncStatus.synced) {
-                            product.pendingSync = true;
-                            _syncStatus = _SyncStatus.waiting;
+                        final addedQuantity =
+                            (quantity * product.stockUnitQuantity).round();
+                        if (addedQuantity <= 0) {
+                          setSheetState(() => showError = true);
+                          return;
+                        }
+                        final now = DateTime.now();
+                        final batchId = const Uuid().v4();
+                        try {
+                          await widget.database.transaction(() async {
+                            await widget.database
+                                .into(widget.database.stockBatches)
+                                .insert(
+                                  StockBatchesCompanion.insert(
+                                    id: Value(batchId),
+                                    productId: product.id,
+                                    receivedAt: now,
+                                    expiryDate: Value(product.expiry),
+                                    receivedQuantity: addedQuantity,
+                                    purchaseCostSantimPerStockUnit:
+                                        product.costSantim,
+                                  ),
+                                );
+                            await widget.database
+                                .into(widget.database.stockMovements)
+                                .insert(
+                                  StockMovementsCompanion.insert(
+                                    productId: product.id,
+                                    batchId: Value(batchId),
+                                    movementType: 'restock',
+                                    quantityDelta: addedQuantity,
+                                    occurredAt: now,
+                                    userId: _userId,
+                                  ),
+                                );
+                          });
+                          if (!mounted || !sheetContext.mounted) return;
+                          Navigator.pop(sheetContext);
+                          await _loadProducts();
+                          if (mounted && _syncStatus != _SyncStatus.synced) {
+                            setState(() {
+                              _syncStatus = _SyncStatus.waiting;
+                              for (final updatedProduct in _products) {
+                                if (updatedProduct.id == product.id) {
+                                  updatedProduct.pendingSync = true;
+                                }
+                              }
+                            });
                           }
-                        });
-                        Navigator.pop(sheetContext);
+                        } catch (error) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Could not restock product: $error',
+                              ),
+                            ),
+                          );
+                        }
                       },
                       style: _primaryButtonStyle(),
                       child: const Text('Update Stock'),
@@ -1649,15 +2217,28 @@ class _ProductsScreenState extends State<ProductsScreen> {
     );
 
     if (shouldDelete != true || !mounted) return;
-    setState(() {
-      _products.remove(product);
-      _catalogCount = max(0, _catalogCount - 1);
-      _activeProduct = null;
-      _view = _ProductsView.list;
-      if (_syncStatus != _SyncStatus.synced) {
-        _syncStatus = _SyncStatus.waiting;
-      }
-    });
+    try {
+      final now = DateTime.now();
+      await (widget.database.update(
+        widget.database.products,
+      )..where((row) => row.id.equals(product.id))).write(
+        ProductsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      );
+      await _loadProducts();
+      if (!mounted) return;
+      setState(() {
+        _activeProduct = null;
+        _view = _ProductsView.list;
+        if (_syncStatus != _SyncStatus.synced) {
+          _syncStatus = _SyncStatus.waiting;
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not delete product: $error')),
+      );
+    }
   }
 
   static int? _parseBirr(String? value) {
@@ -1701,163 +2282,6 @@ class _ProductsScreenState extends State<ProductsScreen> {
       'Dec',
     ];
     return '${date.day} ${months[date.month - 1]} ${date.year}';
-  }
-
-  static String _newUuid() {
-    final random = Random.secure();
-    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-    bytes[6] = (bytes[6] & 0x0F) | 0x40;
-    bytes[8] = (bytes[8] & 0x3F) | 0x80;
-    final hex = bytes
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
-    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
-  }
-
-  static List<_InventoryProduct> _seedProducts() {
-    DateTime expiry(int year, int month, int day) => DateTime(year, month, day);
-    return [
-      _InventoryProduct(
-        id: _newUuid(),
-        name: 'Ambo Water 1L',
-        category: 'Beverages',
-        sellingUnitType: _SellingUnitType.volume,
-        sellingUnitLabel: 'Volume (1L bottle)',
-        costSantim: 3200,
-        priceSantim: 4500,
-        stock: 24,
-        unit: 'bottles',
-        threshold: 8,
-        expiry: expiry(2027, 3, 15),
-        itemsPerPack: null,
-      ),
-      _InventoryProduct(
-        id: _newUuid(),
-        name: 'Coca-Cola 500ml',
-        category: 'Beverages',
-        sellingUnitType: _SellingUnitType.volume,
-        sellingUnitLabel: 'Volume (500ml bottle)',
-        costSantim: 4000,
-        priceSantim: 5500,
-        stock: 18,
-        unit: 'bottles',
-        threshold: 6,
-        expiry: expiry(2027, 2, 20),
-        itemsPerPack: null,
-      ),
-      _InventoryProduct(
-        id: _newUuid(),
-        name: 'Fanta 500ml',
-        category: 'Beverages',
-        sellingUnitType: _SellingUnitType.volume,
-        sellingUnitLabel: 'Volume (500ml bottle)',
-        costSantim: 4000,
-        priceSantim: 5500,
-        stock: 12,
-        unit: 'bottles',
-        threshold: 6,
-        expiry: expiry(2027, 4, 12),
-        itemsPerPack: null,
-      ),
-      _InventoryProduct(
-        id: _newUuid(),
-        name: 'Fresh Milk 1L',
-        category: 'Dairy',
-        sellingUnitType: _SellingUnitType.volume,
-        sellingUnitLabel: 'Volume (1L bottle)',
-        costSantim: 9500,
-        priceSantim: 12000,
-        stock: 3,
-        unit: 'bottles',
-        threshold: 5,
-        expiry: expiry(2026, 12, 25),
-        itemsPerPack: null,
-      ),
-      _InventoryProduct(
-        id: _newUuid(),
-        name: 'Macaroni 500g',
-        category: 'Grains',
-        sellingUnitType: _SellingUnitType.pack,
-        sellingUnitLabel: 'Pack (500g)',
-        costSantim: 6800,
-        priceSantim: 8500,
-        stock: 30,
-        unit: 'packs',
-        threshold: 10,
-        expiry: expiry(2027, 8, 10),
-        itemsPerPack: null,
-      ),
-      _InventoryProduct(
-        id: _newUuid(),
-        name: 'Omo Detergent 500g',
-        category: 'Household',
-        sellingUnitType: _SellingUnitType.pack,
-        sellingUnitLabel: 'Pack (500g)',
-        costSantim: 11200,
-        priceSantim: 14000,
-        stock: 0,
-        unit: 'packs',
-        threshold: 5,
-        expiry: null,
-        itemsPerPack: null,
-      ),
-      _InventoryProduct(
-        id: _newUuid(),
-        name: 'Sliced White Bread',
-        category: 'Bakery',
-        sellingUnitType: _SellingUnitType.piece,
-        sellingUnitLabel: 'Piece (Loaf)',
-        costSantim: 5000,
-        priceSantim: 6500,
-        stock: 4,
-        unit: 'loaves',
-        threshold: 5,
-        expiry: expiry(2026, 12, 20),
-        itemsPerPack: null,
-      ),
-      _InventoryProduct(
-        id: _newUuid(),
-        name: 'Sugar',
-        category: 'Grains',
-        sellingUnitType: _SellingUnitType.weight,
-        sellingUnitLabel: 'Weight (kg)',
-        costSantim: 7800,
-        priceSantim: 9500,
-        stock: 15,
-        unit: 'kg',
-        threshold: 5,
-        expiry: null,
-        itemsPerPack: null,
-      ),
-      _InventoryProduct(
-        id: _newUuid(),
-        name: 'Sunflower Crisps',
-        category: 'Snacks',
-        sellingUnitType: _SellingUnitType.singleFromPack,
-        sellingUnitLabel: 'Single item from a pack (12/pack)',
-        costSantim: 2400,
-        priceSantim: 3500,
-        stock: 20,
-        unit: 'packs',
-        threshold: 6,
-        expiry: expiry(2027, 5, 5),
-        itemsPerPack: 12,
-      ),
-      _InventoryProduct(
-        id: _newUuid(),
-        name: 'Yoghurt 250g',
-        category: 'Dairy',
-        sellingUnitType: _SellingUnitType.piece,
-        sellingUnitLabel: 'Piece (250g cup)',
-        costSantim: 5500,
-        priceSantim: 7500,
-        stock: 9,
-        unit: 'cups',
-        threshold: 4,
-        expiry: expiry(2026, 12, 26),
-        itemsPerPack: null,
-      ),
-    ];
   }
 
   static const _cardShadow = [

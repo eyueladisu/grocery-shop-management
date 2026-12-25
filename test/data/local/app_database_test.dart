@@ -15,6 +15,48 @@ void main() {
     await database.close();
   });
 
+  test('seeds demo inventory once with stock in base units', () async {
+    await database.seedDemoDataIfEmpty();
+    await database.seedDemoDataIfEmpty();
+
+    expect(await database.select(database.shops).get(), hasLength(1));
+    expect(await database.select(database.users).get(), hasLength(1));
+    expect(await database.select(database.categories).get(), hasLength(6));
+    expect(await database.select(database.products).get(), hasLength(10));
+
+    final sugar = await (database.select(
+      database.products,
+    )..where((row) => row.name.equals('Sugar'))).getSingle();
+    final movements = await (database.select(
+      database.stockMovements,
+    )..where((row) => row.productId.equals(sugar.id))).get();
+    final stockUnit =
+        await (database.select(database.productUnits)..where(
+              (row) =>
+                  row.productId.equals(sugar.id) & row.unitRole.equals('stock'),
+            ))
+            .getSingle();
+
+    expect(sugar.baseStockUnit, 'gram');
+    expect(
+      movements.fold<int>(0, (total, row) => total + row.quantityDelta),
+      15000,
+    );
+    expect(stockUnit.quantityInStockUnits, 1000);
+
+    final water = await (database.select(
+      database.products,
+    )..where((row) => row.name.equals('Ambo Water 1L'))).getSingle();
+    final waterMovements = await (database.select(
+      database.stockMovements,
+    )..where((row) => row.productId.equals(water.id))).get();
+    expect(water.baseStockUnit, 'millilitre');
+    expect(
+      waterMovements.fold<int>(0, (total, row) => total + row.quantityDelta),
+      24000,
+    );
+  });
+
   test('saves and reads shop, product, sale, and sync data', () async {
     final userId = const Uuid().v4();
     final productId = const Uuid().v4();

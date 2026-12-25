@@ -1,5 +1,8 @@
+import 'package:drift/drift.dart' hide Column;
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ohana/data/local/app_database.dart';
 import 'package:ohana/main.dart';
 import 'package:ohana/features/auth/presentation/screens/login_page.dart';
 import 'package:ohana/features/credit/presentation/screens/credit_screen.dart';
@@ -94,12 +97,16 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MyApp());
+    final database = AppDatabase.forTesting(NativeDatabase.memory());
+    await database.seedDemoDataIfEmpty();
+    addTearDown(database.close);
+
+    await tester.pumpWidget(MyApp(database: database));
     await tester.tap(find.text('Products'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ProductsScreen), findsOneWidget);
-    expect(find.text('48 Products'), findsOneWidget);
+    expect(find.text('10 Products'), findsOneWidget);
     expect(find.text('10 items'), findsOneWidget);
 
     await tester.tap(find.text('Coca-Cola 500ml').first);
@@ -119,6 +126,103 @@ void main() {
     await tester.tap(find.text('Add Product').first);
     await tester.pumpAndSettle();
     expect(find.text('Product Name'), findsOneWidget);
+  });
+
+  testWidgets('products screen saves new and edited products', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final database = AppDatabase.forTesting(NativeDatabase.memory());
+    await database.seedDemoDataIfEmpty();
+    addTearDown(database.close);
+
+    await tester.pumpWidget(MyApp(database: database));
+    await tester.tap(find.text('Products').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add Product').first);
+    await tester.pumpAndSettle();
+
+    Future<void> enterField(String label, String value) async {
+      final labelFinder = find.text(label);
+      await tester.ensureVisible(labelFinder);
+      final field = find.descendant(
+        of: find.ancestor(of: labelFinder, matching: find.byType(Column)).first,
+        matching: find.byType(TextFormField),
+      );
+      await tester.enterText(field, value);
+    }
+
+    await enterField('Product Name', 'New Demo Product');
+    await enterField('Cost Price (ETB)', '50.00');
+    await enterField('Selling Price (ETB)', '60.00');
+    await enterField('Stock Quantity', '4');
+    await enterField('Measurement Unit', 'bottles');
+    await enterField('Low-Stock Alert Threshold', '2');
+    await tester.ensureVisible(find.text('Save Product'));
+    await tester.tap(find.text('Save Product'));
+    await tester.pumpAndSettle();
+
+    var product = await (database.select(
+      database.products,
+    )..where((row) => row.name.equals('New Demo Product'))).getSingle();
+    var saleUnit =
+        await (database.select(database.productUnits)..where(
+              (row) =>
+                  row.productId.equals(product.id) &
+                  row.unitRole.equals('sale'),
+            ))
+            .getSingle();
+    var movements = await (database.select(
+      database.stockMovements,
+    )..where((row) => row.productId.equals(product.id))).get();
+    expect(saleUnit.sellingPriceSantim, 6000);
+    expect(
+      movements.fold<int>(0, (total, row) => total + row.quantityDelta),
+      4,
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('New Demo Product'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('New Demo Product'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Edit Product'));
+    await tester.tap(find.text('Edit Product'));
+    await tester.pumpAndSettle();
+
+    await enterField('Product Name', 'Edited Demo Product');
+    await enterField('Cost Price (ETB)', '55.00');
+    await enterField('Selling Price (ETB)', '65.50');
+    await enterField('Stock Quantity', '7');
+    await tester.ensureVisible(find.text('Save Product'));
+    await tester.tap(find.text('Save Product'));
+    await tester.pumpAndSettle();
+
+    product = await (database.select(
+      database.products,
+    )..where((row) => row.id.equals(product.id))).getSingle();
+    saleUnit =
+        await (database.select(database.productUnits)..where(
+              (row) =>
+                  row.productId.equals(product.id) &
+                  row.unitRole.equals('sale'),
+            ))
+            .getSingle();
+    movements = await (database.select(
+      database.stockMovements,
+    )..where((row) => row.productId.equals(product.id))).get();
+    expect(product.name, 'Edited Demo Product');
+    expect(saleUnit.sellingPriceSantim, 6550);
+    expect(
+      movements.fold<int>(0, (total, row) => total + row.quantityDelta),
+      7,
+    );
   });
 
   testWidgets('credit ledger filters customers and opens account history', (
