@@ -12,6 +12,12 @@ import 'package:ohana/features/reports/presentation/screens/reports_screen.dart'
 import 'package:ohana/features/sales/presentation/screens/sell_screen.dart';
 
 void main() {
+  Future<AppDatabase> createSeededDatabase() async {
+    final database = AppDatabase.forTesting(NativeDatabase.memory());
+    await database.seedDemoDataIfEmpty();
+    return database;
+  }
+
   testWidgets('home dashboard renders and sync status can be changed', (
     WidgetTester tester,
   ) async {
@@ -20,7 +26,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MyApp());
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    await tester.pumpWidget(MyApp(database: database));
 
     expect(find.byType(HomePage), findsOneWidget);
     expect(find.text('Abebe Mini Market'), findsOneWidget);
@@ -59,10 +67,12 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(const MaterialApp(home: SellScreen()));
-
-      expect(find.text('3 items'), findsOneWidget);
-      expect(find.text('ETB 185.00'), findsOneWidget);
+      final database = await createSeededDatabase();
+      addTearDown(database.close);
+      await tester.pumpWidget(
+        MaterialApp(home: SellScreen(database: database)),
+      );
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Ambo Water 1L'));
       await tester.pumpAndSettle();
@@ -70,8 +80,8 @@ void main() {
       await tester.tap(find.text('Add to Cart'));
       await tester.pumpAndSettle();
 
-      expect(find.text('4 items'), findsOneWidget);
-      expect(find.text('ETB 230.00'), findsOneWidget);
+      expect(find.text('1 item'), findsOneWidget);
+      expect(find.text('ETB 45.00'), findsNWidgets(2));
 
       await tester.tap(find.text('View Cart'));
       await tester.pumpAndSettle();
@@ -80,14 +90,191 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Amount Due'), findsOneWidget);
-      expect(find.text('ETB 20.00'), findsOneWidget);
+      expect(find.text('ETB 45.00'), findsOneWidget);
       await tester.tap(find.text('Complete Sale'));
       await tester.pumpAndSettle();
 
       expect(find.text('Sale Completed!'), findsOneWidget);
-      expect(find.text('ETB 230.00'), findsOneWidget);
+      expect(find.text('ETB 45.00'), findsOneWidget);
+      final sale = await database.select(database.sales).getSingle();
+      final saleItems = await (database.select(
+        database.saleItems,
+      )..where((item) => item.saleId.equals(sale.id))).get();
+      final saleMovements = await (database.select(
+        database.stockMovements,
+      )..where((movement) => movement.relatedSaleId.equals(sale.id))).get();
+      expect(sale.paymentMethod, 'cash');
+      expect(saleItems, hasLength(1));
+      expect(saleItems.single.productNameSnapshot, 'Ambo Water 1L');
+      expect(saleItems.single.sellingPriceSantimAtSale, 4500);
+      expect(saleItems.single.costPriceSantimAtSale, 3200);
+      expect(saleMovements, hasLength(1));
+      expect(saleMovements.single.quantityDelta, -1000);
+      expect(saleMovements.single.batchId != null, isTrue);
     },
   );
+
+  testWidgets('sale takes stock from the earliest-expiry batch first', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    final product = await (database.select(
+      database.products,
+    )..where((row) => row.name.equals('Ambo Water 1L'))).getSingle();
+    final user = await database.select(database.users).getSingle();
+    final now = DateTime.now();
+    final earlyBatch = await database
+        .into(database.stockBatches)
+        .insertReturning(
+          StockBatchesCompanion.insert(
+            productId: product.id,
+            receivedAt: now,
+            expiryDate: Value(DateTime(2027, 1, 15)),
+            receivedQuantity: 1000,
+            purchaseCostSantimPerStockUnit: 3300,
+          ),
+        );
+    await database
+        .into(database.stockMovements)
+        .insert(
+          StockMovementsCompanion.insert(
+            productId: product.id,
+            batchId: Value(earlyBatch.id),
+            movementType: 'restock',
+            quantityDelta: 1000,
+            occurredAt: now,
+            userId: user.id,
+          ),
+        );
+
+    await tester.pumpWidget(MaterialApp(home: SellScreen(database: database)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ambo Water 1L'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to Cart'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View Cart'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Proceed to Checkout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Complete Sale'));
+    await tester.pumpAndSettle();
+
+    final sale = await database.select(database.sales).getSingle();
+    final movement = await (database.select(
+      database.stockMovements,
+    )..where((row) => row.relatedSaleId.equals(sale.id))).getSingle();
+    final item = await (database.select(
+      database.saleItems,
+    )..where((row) => row.saleId.equals(sale.id))).getSingle();
+    expect(movement.batchId, earlyBatch.id);
+    expect(movement.quantityDelta, -1000);
+    expect(item.costPriceSantimAtSale, 3300);
+  });
+
+  testWidgets('sale rejects stock that expired after it entered the cart', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    await tester.pumpWidget(MaterialApp(home: SellScreen(database: database)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ambo Water 1L'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to Cart'));
+    await tester.pumpAndSettle();
+
+    final product = await (database.select(
+      database.products,
+    )..where((row) => row.name.equals('Ambo Water 1L'))).getSingle();
+    await (database.update(
+      database.stockBatches,
+    )..where((batch) => batch.productId.equals(product.id))).write(
+      StockBatchesCompanion(expiryDate: Value(DateTime(2026, 11, 30))),
+    );
+
+    await tester.tap(find.text('View Cart'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Proceed to Checkout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Complete Sale'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Not enough unexpired stock for Ambo Water 1L.'),
+      findsOneWidget,
+    );
+    expect(await database.select(database.sales).get(), isEmpty);
+    final stock = await (database.select(
+      database.stockMovements,
+    )..where((movement) => movement.productId.equals(product.id))).get();
+    expect(
+      stock.fold<int>(0, (total, movement) => total + movement.quantityDelta),
+      24000,
+    );
+  });
+
+  testWidgets('sale rejects a cart that exceeds stock at checkout', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    await tester.pumpWidget(MaterialApp(home: SellScreen(database: database)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ambo Water 1L'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to Cart'));
+    await tester.pumpAndSettle();
+
+    final product = await (database.select(
+      database.products,
+    )..where((row) => row.name.equals('Ambo Water 1L'))).getSingle();
+    final batch = await (database.select(
+      database.stockBatches,
+    )..where((row) => row.productId.equals(product.id))).getSingle();
+    final user = await database.select(database.users).getSingle();
+    await database
+        .into(database.stockMovements)
+        .insert(
+          StockMovementsCompanion.insert(
+            productId: product.id,
+            batchId: Value(batch.id),
+            movementType: 'adjustment',
+            quantityDelta: -24000,
+            occurredAt: DateTime.now(),
+            userId: user.id,
+          ),
+        );
+
+    await tester.tap(find.text('View Cart'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Proceed to Checkout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Complete Sale'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Not enough unexpired stock for Ambo Water 1L.'),
+      findsOneWidget,
+    );
+    expect(await database.select(database.sales).get(), isEmpty);
+  });
 
   testWidgets('products screen filters inventory and supports restocking', (
     WidgetTester tester,
@@ -480,7 +667,14 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MaterialApp(home: SellScreen()));
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    await tester.pumpWidget(MaterialApp(home: SellScreen(database: database)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ambo Water 1L'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to Cart'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('View Cart'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Proceed to Checkout'));

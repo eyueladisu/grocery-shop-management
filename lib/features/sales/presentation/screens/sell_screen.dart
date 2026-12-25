@@ -1,11 +1,14 @@
 // ignore_for_file: file_names
 
+import 'package:drift/drift.dart' hide Column;
 import 'package:material_ui/material_ui.dart';
 import 'package:ohana/core/navigation/app_navigation.dart';
 import 'package:ohana/core/presentation/widgets/app_bottom_navigation_bar.dart';
 import 'package:ohana/core/presentation/widgets/app_offline_notice.dart';
 import 'package:ohana/core/presentation/widgets/app_screen_header.dart';
 import 'package:ohana/core/presentation/widgets/app_sync_status_pill.dart';
+import 'package:ohana/data/local/app_database.dart';
+import 'package:uuid/uuid.dart';
 
 const _forest = Color(0xFF0B3D2E);
 const _orange = Color(0xFFFF9F1C);
@@ -30,14 +33,40 @@ enum _PaymentMethod { cash, credit }
 
 class _SellUnit {
   const _SellUnit({
+    required this.id,
     required this.label,
     required this.priceSantim,
     required this.stockStep,
+    required this.unitType,
   });
 
+  final String id;
   final String label;
   final int priceSantim;
-  final double stockStep;
+  final int stockStep;
+  final String unitType;
+}
+
+class _SellBatch {
+  _SellBatch({
+    required this.id,
+    required this.expiryDate,
+    required this.remainingQuantity,
+    required this.costSantim,
+    required this.receivedAt,
+  });
+
+  final String id;
+  final DateTime? expiryDate;
+  int remainingQuantity;
+  final int costSantim;
+  final DateTime receivedAt;
+
+  bool get isExpired {
+    final expiry = expiryDate;
+    return expiry != null &&
+        DateUtils.dateOnly(expiry).isBefore(DateUtils.dateOnly(DateTime.now()));
+  }
 }
 
 class _SellProduct {
@@ -48,7 +77,11 @@ class _SellProduct {
     required this.priceSantim,
     required this.stock,
     required this.stockUnit,
+    required this.stockUnitQuantity,
+    required this.baseStockQuantity,
+    required this.threshold,
     required this.units,
+    required this.batches,
     this.status = _ProductStatus.normal,
   });
 
@@ -58,28 +91,43 @@ class _SellProduct {
   final int priceSantim;
   double stock;
   final String stockUnit;
+  final int stockUnitQuantity;
+  final int baseStockQuantity;
+  final int threshold;
   final List<_SellUnit> units;
+  final List<_SellBatch> batches;
   _ProductStatus status;
 
-  bool get isBlocked => status == _ProductStatus.expired || stock <= 0;
+  int get sellableBaseStock => batches
+      .where((batch) => !batch.isExpired)
+      .fold(0, (total, batch) => total + batch.remainingQuantity);
+
+  bool get isBlocked =>
+      status == _ProductStatus.expired || sellableBaseStock <= 0;
 }
 
 class _CartLine {
   _CartLine({
     required this.productId,
+    required this.unitId,
     required this.name,
     required this.unitLabel,
     required this.unitPriceSantim,
     required this.quantity,
     required this.stockStep,
+    required this.quantityPerSaleUnitAtSale,
+    required this.unitType,
   });
 
   final String productId;
+  final String unitId;
   final String name;
   final String unitLabel;
   final int unitPriceSantim;
   int quantity;
-  final double stockStep;
+  final int stockStep;
+  final int quantityPerSaleUnitAtSale;
+  final String unitType;
 
   int get totalSantim => unitPriceSantim * quantity;
 }
@@ -98,8 +146,42 @@ class _SellCustomer {
   int balanceSantim;
 }
 
+class _BatchAllocation {
+  const _BatchAllocation({required this.batch, required this.quantity});
+
+  final _SellBatch batch;
+  final int quantity;
+}
+
+class _PreparedSaleLine {
+  const _PreparedSaleLine({
+    required this.cartLine,
+    required this.product,
+    required this.unit,
+    required this.allocations,
+    required this.costPriceSantim,
+  });
+
+  final _CartLine cartLine;
+  final Product product;
+  final ProductUnit unit;
+  final List<_BatchAllocation> allocations;
+  final int costPriceSantim;
+}
+
+class _SaleValidationException implements Exception {
+  const _SaleValidationException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 class SellScreen extends StatefulWidget {
-  const SellScreen({super.key});
+  const SellScreen({super.key, required this.database});
+
+  final AppDatabase database;
 
   @override
   State<SellScreen> createState() => _SellScreenState();
@@ -113,9 +195,10 @@ class _SellScreenState extends State<SellScreen> {
   final _newCustomerPhoneController = TextEditingController();
   final _newCustomerFormKey = GlobalKey<FormState>();
 
-  late final List<_SellProduct> _products = _createProducts();
-  late final List<_SellCustomer> _customers = _createCustomers();
-  final List<_CartLine> _cart = _createInitialCart();
+  final List<_SellProduct> _products = [];
+  final List<_SellCustomer> _customers = [];
+  final List<_CartLine> _cart = [];
+  final List<String> _categories = ['All'];
 
   String _activeCategory = 'All';
   _SyncStatus _syncStatus = _SyncStatus.synced;
@@ -130,16 +213,18 @@ class _SellScreenState extends State<SellScreen> {
   int _saleChangeSantim = 0;
   String _salePaymentLabel = 'Cash';
   String _saleSyncLabel = 'Synced';
+  String _shopName = '';
+  String? _loadError;
+  bool _isLoading = true;
+  bool _isSaving = false;
+  late String _shopId;
+  late String _userId;
 
-  static const _categories = [
-    'All',
-    'Beverages',
-    'Dairy',
-    'Bakery',
-    'Snacks',
-    'Grains',
-    'Household',
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadSaleData();
+  }
 
   @override
   void dispose() {
@@ -149,6 +234,345 @@ class _SellScreenState extends State<SellScreen> {
     _newCustomerNameController.dispose();
     _newCustomerPhoneController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadSaleData() async {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _loadError = null;
+      });
+    }
+
+    try {
+      final database = widget.database;
+      final shop = await database.select(database.shops).getSingle();
+      final activeUsers =
+          await (database.select(database.users)..where(
+                (user) =>
+                    user.shopId.equals(shop.id) & user.active.equals(true),
+              ))
+              .get();
+      if (activeUsers.isEmpty) {
+        throw StateError('No active user is available for this shop.');
+      }
+
+      final categoryRows =
+          await (database.select(database.categories)..where(
+                (category) =>
+                    category.shopId.equals(shop.id) &
+                    category.deletedAt.isNull(),
+              ))
+              .get();
+      final categoryNames = {
+        for (final category in categoryRows) category.id: category.name,
+      };
+      final productRows =
+          await (database.select(database.products)..where(
+                (product) =>
+                    product.shopId.equals(shop.id) &
+                    product.deletedAt.isNull() &
+                    product.active.equals(true),
+              ))
+              .get();
+      final productIds = productRows.map((product) => product.id).toList();
+      final unitRows = <ProductUnit>[];
+      final batchRows = <StockBatche>[];
+      final movementRows = <StockMovement>[];
+      if (productIds.isNotEmpty) {
+        unitRows.addAll(
+          await (database.select(
+            database.productUnits,
+          )..where((unit) => unit.productId.isIn(productIds))).get(),
+        );
+        batchRows.addAll(
+          await (database.select(
+            database.stockBatches,
+          )..where((batch) => batch.productId.isIn(productIds))).get(),
+        );
+        movementRows.addAll(
+          await (database.select(
+            database.stockMovements,
+          )..where((movement) => movement.productId.isIn(productIds))).get(),
+        );
+      }
+
+      final unitsByProduct = <String, List<ProductUnit>>{};
+      for (final unit in unitRows) {
+        unitsByProduct.putIfAbsent(unit.productId, () => []).add(unit);
+      }
+      final batchesByProduct = <String, List<StockBatche>>{};
+      for (final batch in batchRows) {
+        batchesByProduct.putIfAbsent(batch.productId, () => []).add(batch);
+      }
+      final movementsByProduct = <String, List<StockMovement>>{};
+      for (final movement in movementRows) {
+        movementsByProduct
+            .putIfAbsent(movement.productId, () => [])
+            .add(movement);
+      }
+
+      final loadedProducts = <_SellProduct>[];
+      for (final row in productRows) {
+        final productUnits = unitsByProduct[row.id] ?? [];
+        final stockUnit = productUnits
+            .where((unit) => unit.unitRole == 'stock')
+            .firstOrNull;
+        if (stockUnit == null || stockUnit.quantityInStockUnits <= 0) {
+          throw StateError('Product "${row.name}" has an invalid stock unit.');
+        }
+
+        final units =
+            productUnits
+                .where(
+                  (unit) =>
+                      unit.unitRole == 'sale' &&
+                      unit.sellingPriceSantim != null &&
+                      unit.quantityInStockUnits > 0,
+                )
+                .map(
+                  (unit) => _SellUnit(
+                    id: unit.id,
+                    label: unit.label,
+                    priceSantim: unit.sellingPriceSantim!,
+                    stockStep: unit.quantityInStockUnits,
+                    unitType: unit.unitType,
+                  ),
+                )
+                .toList()
+              ..sort((a, b) {
+                final aDefault = productUnits
+                    .firstWhere((unit) => unit.id == a.id)
+                    .isDefaultForSale;
+                final bDefault = productUnits
+                    .firstWhere((unit) => unit.id == b.id)
+                    .isDefaultForSale;
+                return aDefault == bDefault
+                    ? 0
+                    : aDefault
+                    ? -1
+                    : 1;
+              });
+        if (units.isEmpty) {
+          throw StateError('Product "${row.name}" has no selling unit.');
+        }
+
+        final productMovements = movementsByProduct[row.id] ?? [];
+        final stockQuantity = productMovements.fold<int>(
+          0,
+          (total, movement) => total + movement.quantityDelta,
+        );
+        final batches = _buildBatches(
+          batchesByProduct[row.id] ?? [],
+          productMovements,
+          stockQuantity < 0 ? 0 : stockQuantity,
+        );
+        final sellableQuantity = batches
+            .where((batch) => !batch.isExpired)
+            .fold(0, (total, batch) => total + batch.remainingQuantity);
+        final status = stockQuantity > 0 && sellableQuantity == 0
+            ? _ProductStatus.expired
+            : stockQuantity > 0 && stockQuantity <= row.reorderThreshold
+            ? _ProductStatus.low
+            : _ProductStatus.normal;
+
+        loadedProducts.add(
+          _SellProduct(
+            id: row.id,
+            name: row.name,
+            category: categoryNames[row.categoryId] ?? 'Uncategorised',
+            priceSantim: units.first.priceSantim,
+            stock:
+                (stockQuantity < 0 ? 0 : stockQuantity) /
+                stockUnit.quantityInStockUnits,
+            stockUnit: stockUnit.label,
+            stockUnitQuantity: stockUnit.quantityInStockUnits,
+            baseStockQuantity: stockQuantity < 0 ? 0 : stockQuantity,
+            threshold: row.reorderThreshold,
+            units: units,
+            batches: batches,
+            status: status,
+          ),
+        );
+      }
+      loadedProducts.sort((a, b) => a.name.compareTo(b.name));
+
+      final customerRows =
+          await (database.select(database.customers)..where(
+                (customer) =>
+                    customer.shopId.equals(shop.id) &
+                    customer.deletedAt.isNull(),
+              ))
+              .get();
+      final creditSales =
+          await (database.select(database.sales)..where(
+                (sale) =>
+                    sale.shopId.equals(shop.id) &
+                    sale.paymentMethod.equals('credit') &
+                    sale.customerId.isNotNull(),
+              ))
+              .get();
+      final salesById = {for (final sale in creditSales) sale.id: sale};
+      final creditSaleItems = creditSales.isEmpty
+          ? <SaleItem>[]
+          : await (database.select(
+              database.saleItems,
+            )..where((item) => item.saleId.isIn(salesById.keys))).get();
+      final creditByCustomer = <String, int>{};
+      for (final item in creditSaleItems) {
+        final sale = salesById[item.saleId]!;
+        final customerId = sale.customerId!;
+        creditByCustomer.update(
+          customerId,
+          (total) =>
+              total +
+              _roundRatio(
+                item.quantityInBaseUnits * item.sellingPriceSantimAtSale,
+                item.quantityPerSaleUnitAtSale,
+              ),
+          ifAbsent: () => _roundRatio(
+            item.quantityInBaseUnits * item.sellingPriceSantimAtSale,
+            item.quantityPerSaleUnitAtSale,
+          ),
+        );
+      }
+      final customerIds = customerRows.map((customer) => customer.id).toList();
+      final paymentRows = customerIds.isEmpty
+          ? <Payment>[]
+          : await (database.select(
+              database.payments,
+            )..where((payment) => payment.customerId.isIn(customerIds))).get();
+      final paymentsByCustomer = <String, int>{};
+      for (final payment in paymentRows) {
+        paymentsByCustomer.update(
+          payment.customerId,
+          (total) => total + payment.amountSantim,
+          ifAbsent: () => payment.amountSantim,
+        );
+      }
+      final loadedCustomers =
+          customerRows
+              .map(
+                (customer) => _SellCustomer(
+                  id: customer.id,
+                  name: customer.name,
+                  phone: customer.phone,
+                  balanceSantim:
+                      (creditByCustomer[customer.id] ?? 0) -
+                      (paymentsByCustomer[customer.id] ?? 0),
+                ),
+              )
+              .toList()
+            ..sort((a, b) => a.name.compareTo(b.name));
+
+      if (!mounted) return;
+      _shopId = shop.id;
+      _userId = activeUsers.first.id;
+      setState(() {
+        _shopName = shop.name;
+        _products
+          ..clear()
+          ..addAll(loadedProducts);
+        _customers
+          ..clear()
+          ..addAll(loadedCustomers);
+        _categories
+          ..clear()
+          ..add('All')
+          ..addAll(
+            categoryRows.map((category) => category.name).toSet().toList()
+              ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())),
+          );
+        if (!_categories.contains(_activeCategory)) {
+          _activeCategory = 'All';
+        }
+        _isLoading = false;
+        _loadError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = error.toString();
+      });
+    }
+  }
+
+  List<_SellBatch> _buildBatches(
+    List<StockBatche> batches,
+    List<StockMovement> movements,
+    int totalStock,
+  ) {
+    final movementsByBatch = <String, int>{};
+    for (final movement in movements) {
+      final batchId = movement.batchId;
+      if (batchId == null) continue;
+      movementsByBatch.update(
+        batchId,
+        (total) => total + movement.quantityDelta,
+        ifAbsent: () => movement.quantityDelta,
+      );
+    }
+    final result = batches
+        .map(
+          (batch) => _SellBatch(
+            id: batch.id,
+            expiryDate: batch.expiryDate,
+            remainingQuantity: movementsByBatch[batch.id] ?? 0,
+            costSantim: batch.purchaseCostSantimPerStockUnit,
+            receivedAt: batch.receivedAt,
+          ),
+        )
+        .toList();
+    final batchTotal = result.fold<int>(
+      0,
+      (total, batch) => total + batch.remainingQuantity,
+    );
+    var unassignedReduction = batchTotal - totalStock;
+    if (unassignedReduction > 0) {
+      final reductionOrder = [...result]
+        ..sort((a, b) {
+          final aSellable = a.isExpired ? 1 : 0;
+          final bSellable = b.isExpired ? 1 : 0;
+          if (aSellable != bSellable) {
+            return aSellable.compareTo(bSellable);
+          }
+          final expiryOrder = _compareExpiry(a.expiryDate, b.expiryDate);
+          return expiryOrder != 0
+              ? expiryOrder
+              : a.receivedAt.compareTo(b.receivedAt);
+        });
+      for (final batch in reductionOrder) {
+        if (unassignedReduction <= 0) break;
+        final reduction = batch.remainingQuantity < unassignedReduction
+            ? batch.remainingQuantity
+            : unassignedReduction;
+        batch.remainingQuantity -= reduction;
+        unassignedReduction -= reduction;
+      }
+    }
+    result.removeWhere((batch) => batch.remainingQuantity <= 0);
+    result.sort((a, b) {
+      final expiryOrder = _compareExpiry(a.expiryDate, b.expiryDate);
+      return expiryOrder != 0
+          ? expiryOrder
+          : a.receivedAt.compareTo(b.receivedAt);
+    });
+    return result;
+  }
+
+  static int _compareExpiry(DateTime? first, DateTime? second) {
+    if (first == null && second == null) return 0;
+    if (first == null) return 1;
+    if (second == null) return -1;
+    return DateUtils.dateOnly(first).compareTo(DateUtils.dateOnly(second));
+  }
+
+  static int _roundRatio(int numerator, int denominator) {
+    if (denominator <= 0) {
+      throw StateError('A unit conversion must be greater than zero.');
+    }
+    return (numerator + denominator ~/ 2) ~/ denominator;
   }
 
   int get _cartCount => _cart.fold(0, (total, line) => total + line.quantity);
@@ -217,7 +641,32 @@ class _SellScreenState extends State<SellScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                if (visibleProducts.isEmpty)
+                if (_isLoading)
+                  const Expanded(
+                    child: Center(
+                      child: CircularProgressIndicator(color: _forest),
+                    ),
+                  )
+                else if (_loadError != null)
+                  Expanded(
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Could not load products: $_loadError',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: _error),
+                          ),
+                          TextButton(
+                            onPressed: _loadSaleData,
+                            child: const Text('Try again'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else if (visibleProducts.isEmpty)
                   Expanded(child: _buildEmptySearchState())
                 else
                   Expanded(
@@ -253,7 +702,7 @@ class _SellScreenState extends State<SellScreen> {
     };
     return AppScreenHeader(
       title: 'Sell',
-      subtitle: 'Abebe Mini Market',
+      subtitle: _shopName,
       bottomPadding: 24,
       subtitleGap: 0,
       subtitleFontWeight: FontWeight.w600,
@@ -838,7 +1287,7 @@ class _SellScreenState extends State<SellScreen> {
             width: double.infinity,
             height: 56,
             child: FilledButton.icon(
-              onPressed: _completeSale,
+              onPressed: _isSaving ? null : _completeSale,
               iconAlignment: IconAlignment.end,
               icon: const Icon(Icons.check_circle, color: _orange),
               label: const Text('Complete Sale'),
@@ -1460,7 +1909,8 @@ class _SellScreenState extends State<SellScreen> {
     var selectedUnitIndex = 0;
     var quantity = 1;
     final quantityController = TextEditingController(text: '1');
-    final available = product.stock - _quantityAlreadyInCart(product.id);
+    final available =
+        product.sellableBaseStock - _quantityAlreadyInCart(product.id);
 
     showModalBottomSheet<void>(
       context: context,
@@ -1473,7 +1923,7 @@ class _SellScreenState extends State<SellScreen> {
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setSheetState) {
           final unit = product.units[selectedUnitIndex];
-          final maxQuantity = (available / unit.stockStep).floor();
+          final maxQuantity = available ~/ unit.stockStep;
           final subtotal = unit.priceSantim * quantity;
           return SafeArea(
             top: false,
@@ -1558,8 +2008,7 @@ class _SellScreenState extends State<SellScreen> {
                         onPressed: () {
                           setSheetState(() {
                             selectedUnitIndex = index;
-                            final newMax = (available / unitOption.stockStep)
-                                .floor();
+                            final newMax = available ~/ unitOption.stockStep;
                             quantity = quantity
                                 .clamp(1, newMax < 1 ? 1 : newMax)
                                 .toInt();
@@ -1731,7 +2180,7 @@ class _SellScreenState extends State<SellScreen> {
   void _addToCart(_SellProduct product, _SellUnit unit, int quantity) {
     setState(() {
       final existing = _cart.where(
-        (line) => line.productId == product.id && line.unitLabel == unit.label,
+        (line) => line.productId == product.id && line.unitId == unit.id,
       );
       if (existing.isNotEmpty) {
         existing.first.quantity += quantity;
@@ -1739,11 +2188,14 @@ class _SellScreenState extends State<SellScreen> {
         _cart.add(
           _CartLine(
             productId: product.id,
+            unitId: unit.id,
             name: product.name,
             unitLabel: unit.label,
             unitPriceSantim: unit.priceSantim,
             quantity: quantity,
             stockStep: unit.stockStep,
+            quantityPerSaleUnitAtSale: unit.stockStep,
+            unitType: unit.unitType,
           ),
         );
       }
@@ -1772,11 +2224,8 @@ class _SellScreenState extends State<SellScreen> {
     );
     final reserved = _cart
         .where((item) => item.productId == product.id)
-        .fold<double>(
-          0,
-          (total, item) => total + item.quantity * item.stockStep,
-        );
-    if ((product.stock - reserved) < line.stockStep) return;
+        .fold<int>(0, (total, item) => total + item.quantity * item.stockStep);
+    if ((product.sellableBaseStock - reserved) < line.stockStep) return;
     setState(() => line.quantity++);
   }
 
@@ -1800,81 +2249,373 @@ class _SellScreenState extends State<SellScreen> {
     return receivedSantim > totalSantim ? receivedSantim - totalSantim : 0;
   }
 
-  void _saveAndSelectCustomer() {
+  Future<void> _saveAndSelectCustomer() async {
     if (!_newCustomerFormKey.currentState!.validate()) {
       setState(() => _customerFormError = 'Complete both customer fields.');
       return;
     }
 
-    final customer = _SellCustomer(
-      id: 'customer-${DateTime.now().microsecondsSinceEpoch}',
-      name: _newCustomerNameController.text.trim(),
-      phone: _newCustomerPhoneController.text.trim(),
-      balanceSantim: 0,
-    );
-    setState(() {
-      _customers.insert(0, customer);
-      _selectedCustomerId = customer.id;
-      _customerSearchController.clear();
-      _newCustomerNameController.clear();
-      _newCustomerPhoneController.clear();
-      _showNewCustomerForm = false;
-      _customerFormError = null;
-      _checkoutError = null;
-    });
+    final name = _newCustomerNameController.text.trim();
+    final phone = _newCustomerPhoneController.text.trim();
+    try {
+      final allCustomers =
+          await (widget.database.select(widget.database.customers)..where(
+                (customer) =>
+                    customer.shopId.equals(_shopId) &
+                    customer.deletedAt.isNull(),
+              ))
+              .get();
+      final normalizedPhone = phone.replaceAll(RegExp(r'\s+'), '');
+      final existing = allCustomers.where(
+        (customer) =>
+            customer.phone.replaceAll(RegExp(r'\s+'), '') == normalizedPhone,
+      );
+      final customerId = existing.isNotEmpty
+          ? existing.first.id
+          : const Uuid().v4();
+      if (existing.isEmpty) {
+        await widget.database
+            .into(widget.database.customers)
+            .insert(
+              CustomersCompanion.insert(
+                id: Value(customerId),
+                shopId: _shopId,
+                name: name,
+                phone: phone,
+              ),
+            );
+      }
+
+      if (!mounted) return;
+      setState(() {
+        final customerRow = existing.isNotEmpty ? existing.first : null;
+        final customer = _SellCustomer(
+          id: customerId,
+          name: customerRow?.name ?? name,
+          phone: customerRow?.phone ?? phone,
+          balanceSantim:
+              _customers
+                  .where((item) => item.id == customerId)
+                  .firstOrNull
+                  ?.balanceSantim ??
+              0,
+        );
+        _customers.removeWhere((item) => item.id == customerId);
+        _customers.insert(0, customer);
+        _selectedCustomerId = customerId;
+        _customerSearchController.clear();
+        _newCustomerNameController.clear();
+        _newCustomerPhoneController.clear();
+        _showNewCustomerForm = false;
+        _customerFormError = null;
+        _checkoutError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _customerFormError = 'Could not save customer: $error');
+    }
   }
 
-  void _completeSale() {
-    final due = _cartTotalSantim;
-    final customer = _customers
-        .where((item) => item.id == _selectedCustomerId)
-        .firstOrNull;
-
-    if (_paymentMethod == _PaymentMethod.cash) {
-      final received = _parseBirrToSantim(_cashReceivedController.text);
-      if (received < due) {
-        setState(() {
-          _checkoutError =
-              'Amount received must be at least ${_formatMoney(due)}.';
-        });
-        return;
-      }
-      _salePaymentLabel = 'Cash';
-      _saleChangeSantim = received - due;
-    } else {
-      if (customer == null) {
-        setState(
-          () => _checkoutError = 'Please select a customer for credit sales.',
-        );
-        return;
-      }
-      _salePaymentLabel = 'Credit (${customer.name})';
-      _saleChangeSantim = 0;
+  Future<void> _completeSale() async {
+    if (_cart.isEmpty) {
+      setState(
+        () => _checkoutError = 'Add a product before completing a sale.',
+      );
+      return;
     }
 
     setState(() {
-      for (final line in _cart) {
-        final product = _products.firstWhere(
-          (item) => item.id == line.productId,
-        );
-        product.stock -= line.quantity * line.stockStep;
-        if (product.stock <= 0) {
-          product.stock = 0;
-          product.status = _ProductStatus.normal;
-        }
-      }
-      if (_paymentMethod == _PaymentMethod.credit && customer != null) {
-        customer.balanceSantim += due;
-      }
-      _saleTotalSantim = due;
-      if (_syncStatus == _SyncStatus.synced) {
-        _saleSyncLabel = 'Synced';
-      } else {
-        _syncStatus = _SyncStatus.waiting;
-        _saleSyncLabel = 'Waiting to sync';
-      }
-      _view = _SellView.success;
+      _isSaving = true;
+      _checkoutError = null;
     });
+
+    try {
+      final saleId = const Uuid().v4();
+      final now = DateTime.now();
+      final paymentMethod = _paymentMethod;
+      final selectedCustomerId = _selectedCustomerId;
+      final cashReceivedText = _cashReceivedController.text;
+      final shopId = _shopId;
+      final userId = _userId;
+      final cartSnapshot = _cart
+          .map(
+            (line) => _CartLine(
+              productId: line.productId,
+              unitId: line.unitId,
+              name: line.name,
+              unitLabel: line.unitLabel,
+              unitPriceSantim: line.unitPriceSantim,
+              quantity: line.quantity,
+              stockStep: line.stockStep,
+              quantityPerSaleUnitAtSale: line.quantityPerSaleUnitAtSale,
+              unitType: line.unitType,
+            ),
+          )
+          .toList();
+      final (
+        totalSantim,
+        changeSantim,
+        paymentLabel,
+      ) = await widget.database.transaction(() async {
+        Customer? creditCustomer;
+        if (paymentMethod == _PaymentMethod.credit) {
+          final customerId = selectedCustomerId;
+          if (customerId == null) {
+            throw const _SaleValidationException(
+              'Please select a customer for credit sales.',
+            );
+          }
+          creditCustomer =
+              await (widget.database.select(widget.database.customers)..where(
+                    (customer) =>
+                        customer.id.equals(customerId) &
+                        customer.shopId.equals(shopId) &
+                        customer.deletedAt.isNull(),
+                  ))
+                  .getSingleOrNull();
+          if (creditCustomer == null ||
+              creditCustomer.name.trim().isEmpty ||
+              creditCustomer.phone.trim().isEmpty) {
+            throw const _SaleValidationException(
+              'Credit sales need a customer name and phone number.',
+            );
+          }
+        }
+
+        final productsById = <String, Product>{};
+        final unitsById = <String, ProductUnit>{};
+        var saleTotal = 0;
+        for (final line in cartSnapshot) {
+          final product =
+              productsById[line.productId] ??
+              await (widget.database.select(widget.database.products)..where(
+                    (row) =>
+                        row.id.equals(line.productId) &
+                        row.shopId.equals(shopId) &
+                        row.deletedAt.isNull() &
+                        row.active.equals(true),
+                  ))
+                  .getSingleOrNull();
+          if (product == null) {
+            throw _SaleValidationException(
+              '${line.name} is no longer available.',
+            );
+          }
+          productsById[line.productId] = product;
+
+          final unit =
+              await (widget.database.select(widget.database.productUnits)
+                    ..where(
+                      (row) =>
+                          row.id.equals(line.unitId) &
+                          row.productId.equals(line.productId) &
+                          row.unitRole.equals('sale'),
+                    ))
+                  .getSingleOrNull();
+          if (unit == null ||
+              unit.sellingPriceSantim == null ||
+              unit.quantityInStockUnits <= 0) {
+            throw _SaleValidationException(
+              'The selling unit for ${line.name} is no longer available.',
+            );
+          }
+          if (unit.sellingPriceSantim != line.unitPriceSantim ||
+              unit.quantityInStockUnits != line.quantityPerSaleUnitAtSale) {
+            throw _SaleValidationException(
+              'The price or unit for ${line.name} changed. Remove it from the cart and add it again.',
+            );
+          }
+          unitsById[line.unitId] = unit;
+          saleTotal += unit.sellingPriceSantim! * line.quantity;
+        }
+
+        final receivedSantim = paymentMethod == _PaymentMethod.cash
+            ? _parseBirrToSantim(cashReceivedText)
+            : saleTotal;
+        if (paymentMethod == _PaymentMethod.cash &&
+            receivedSantim < saleTotal) {
+          throw _SaleValidationException(
+            'Amount received must be at least ${_formatMoney(saleTotal)}.',
+          );
+        }
+
+        final linesByProduct = <String, List<_CartLine>>{};
+        for (final line in cartSnapshot) {
+          linesByProduct.putIfAbsent(line.productId, () => []).add(line);
+        }
+        final preparedLines = <_PreparedSaleLine>[];
+        for (final entry in linesByProduct.entries) {
+          final product = productsById[entry.key]!;
+          final stockUnit =
+              await (widget.database.select(widget.database.productUnits)
+                    ..where(
+                      (unit) =>
+                          unit.productId.equals(product.id) &
+                          unit.unitRole.equals('stock'),
+                    ))
+                  .getSingleOrNull();
+          if (stockUnit == null || stockUnit.quantityInStockUnits <= 0) {
+            throw _SaleValidationException(
+              '${product.name} has an invalid stock conversion.',
+            );
+          }
+
+          final batchRows = await (widget.database.select(
+            widget.database.stockBatches,
+          )..where((batch) => batch.productId.equals(product.id))).get();
+          final movementRows = await (widget.database.select(
+            widget.database.stockMovements,
+          )..where((movement) => movement.productId.equals(product.id))).get();
+          final productStock = movementRows.fold<int>(
+            0,
+            (total, movement) => total + movement.quantityDelta,
+          );
+          final batches = _buildBatches(
+            batchRows,
+            movementRows,
+            productStock < 0 ? 0 : productStock,
+          );
+          final sellableBatches = batches
+              .where((batch) => !batch.isExpired)
+              .toList();
+          final requestedQuantity = entry.value.fold<int>(
+            0,
+            (total, line) => total + line.quantity * line.stockStep,
+          );
+          final availableQuantity = sellableBatches.fold<int>(
+            0,
+            (total, batch) => total + batch.remainingQuantity,
+          );
+          if (requestedQuantity > availableQuantity) {
+            throw _SaleValidationException(
+              'Not enough unexpired stock for ${product.name}.',
+            );
+          }
+
+          for (final line in entry.value) {
+            var remainingQuantity = line.quantity * line.stockStep;
+            final allocations = <_BatchAllocation>[];
+            var costNumerator = 0;
+            for (final batch in sellableBatches) {
+              if (remainingQuantity == 0) break;
+              if (batch.remainingQuantity <= 0) continue;
+              final allocated = batch.remainingQuantity < remainingQuantity
+                  ? batch.remainingQuantity
+                  : remainingQuantity;
+              batch.remainingQuantity -= allocated;
+              remainingQuantity -= allocated;
+              costNumerator += batch.costSantim * allocated;
+              allocations.add(
+                _BatchAllocation(batch: batch, quantity: allocated),
+              );
+            }
+            if (remainingQuantity != 0) {
+              throw _SaleValidationException(
+                'Not enough unexpired stock for ${product.name}.',
+              );
+            }
+            final totalCostSantim = _roundRatio(
+              costNumerator,
+              stockUnit.quantityInStockUnits,
+            );
+            preparedLines.add(
+              _PreparedSaleLine(
+                cartLine: line,
+                product: product,
+                unit: unitsById[line.unitId]!,
+                allocations: allocations,
+                costPriceSantim: _roundRatio(totalCostSantim, line.quantity),
+              ),
+            );
+          }
+        }
+
+        await widget.database
+            .into(widget.database.sales)
+            .insert(
+              SalesCompanion.insert(
+                id: Value(saleId),
+                shopId: _shopId,
+                soldAt: now,
+                userId: userId,
+                paymentMethod: paymentMethod.name,
+                customerId: Value(creditCustomer?.id),
+              ),
+            );
+
+        for (final prepared in preparedLines) {
+          final line = prepared.cartLine;
+          final saleItemId = const Uuid().v4();
+          await widget.database
+              .into(widget.database.saleItems)
+              .insert(
+                SaleItemsCompanion.insert(
+                  id: Value(saleItemId),
+                  saleId: saleId,
+                  productId: Value(prepared.product.id),
+                  productNameSnapshot: prepared.product.name,
+                  unitLabelSnapshot: prepared.unit.label,
+                  quantityInBaseUnits: line.quantity * line.stockStep,
+                  quantityPerSaleUnitAtSale: prepared.unit.quantityInStockUnits,
+                  sellingPriceSantimAtSale: prepared.unit.sellingPriceSantim!,
+                  costPriceSantimAtSale: prepared.costPriceSantim,
+                ),
+              );
+          for (final allocation in prepared.allocations) {
+            await widget.database
+                .into(widget.database.stockMovements)
+                .insert(
+                  StockMovementsCompanion.insert(
+                    productId: prepared.product.id,
+                    batchId: Value(allocation.batch.id),
+                    movementType: 'sale',
+                    quantityDelta: -allocation.quantity,
+                    occurredAt: now,
+                    userId: userId,
+                    relatedSaleId: Value(saleId),
+                    relatedSaleItemId: Value(saleItemId),
+                  ),
+                );
+          }
+        }
+
+        return (
+          saleTotal,
+          paymentMethod == _PaymentMethod.cash ? receivedSantim - saleTotal : 0,
+          paymentMethod == _PaymentMethod.credit
+              ? 'Credit (${creditCustomer!.name})'
+              : 'Cash',
+        );
+      });
+
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _salePaymentLabel = paymentLabel;
+        _saleChangeSantim = changeSantim;
+        _saleTotalSantim = totalSantim;
+        if (_syncStatus == _SyncStatus.synced) {
+          _saleSyncLabel = 'Synced';
+        } else {
+          _syncStatus = _SyncStatus.waiting;
+          _saleSyncLabel = 'Waiting to sync';
+        }
+        _view = _SellView.success;
+      });
+      await _loadSaleData();
+    } on _SaleValidationException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _checkoutError = error.message;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _checkoutError = 'Could not complete sale: $error';
+      });
+    }
   }
 
   void _startNewSale() {
@@ -1893,13 +2634,10 @@ class _SellScreenState extends State<SellScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  double _quantityAlreadyInCart(String productId) {
+  int _quantityAlreadyInCart(String productId) {
     return _cart
         .where((line) => line.productId == productId)
-        .fold<double>(
-          0,
-          (total, line) => total + line.quantity * line.stockStep,
-        );
+        .fold<int>(0, (total, line) => total + line.quantity * line.stockStep);
   }
 
   static String _formatMoney(int santim) {
@@ -1925,173 +2663,6 @@ class _SellScreenState extends State<SellScreen> {
     return quantity == quantity.roundToDouble()
         ? quantity.toStringAsFixed(0)
         : quantity.toString();
-  }
-
-  static List<_SellProduct> _createProducts() {
-    return [
-      _SellProduct(
-        id: 'ambo',
-        name: 'Ambo Water 1L',
-        category: 'Beverages',
-        priceSantim: 4500,
-        stock: 24,
-        stockUnit: 'bottles',
-        units: const [
-          _SellUnit(label: 'Bottle (1L)', priceSantim: 4500, stockStep: 1),
-          _SellUnit(
-            label: 'Pack (12 bottles)',
-            priceSantim: 51000,
-            stockStep: 12,
-          ),
-        ],
-      ),
-      _SellProduct(
-        id: 'coca',
-        name: 'Coca-Cola 500ml',
-        category: 'Beverages',
-        priceSantim: 5500,
-        stock: 18,
-        stockUnit: 'bottles',
-        units: const [
-          _SellUnit(label: 'Bottle (500ml)', priceSantim: 5500, stockStep: 1),
-          _SellUnit(
-            label: 'Pack (24 bottles)',
-            priceSantim: 126000,
-            stockStep: 24,
-          ),
-        ],
-      ),
-      _SellProduct(
-        id: 'fanta',
-        name: 'Fanta 500ml',
-        category: 'Beverages',
-        priceSantim: 5500,
-        stock: 12,
-        stockUnit: 'bottles',
-        units: const [
-          _SellUnit(label: 'Bottle (500ml)', priceSantim: 5500, stockStep: 1),
-        ],
-      ),
-      _SellProduct(
-        id: 'milk',
-        name: 'Fresh Milk 1L',
-        category: 'Dairy',
-        priceSantim: 12000,
-        stock: 8,
-        stockUnit: 'bottles',
-        status: _ProductStatus.low,
-        units: const [
-          _SellUnit(label: 'Bottle (1L)', priceSantim: 12000, stockStep: 1),
-        ],
-      ),
-      _SellProduct(
-        id: 'macaroni',
-        name: 'Macaroni 500g',
-        category: 'Grains',
-        priceSantim: 8500,
-        stock: 30,
-        stockUnit: 'packs',
-        units: const [
-          _SellUnit(label: 'Pack (500g)', priceSantim: 8500, stockStep: 1),
-          _SellUnit(
-            label: 'Carton (20 packs)',
-            priceSantim: 162000,
-            stockStep: 20,
-          ),
-        ],
-      ),
-      _SellProduct(
-        id: 'omo',
-        name: 'Omo Detergent 500g',
-        category: 'Household',
-        priceSantim: 14000,
-        stock: 0,
-        stockUnit: 'packs',
-        units: const [
-          _SellUnit(label: 'Pack (500g)', priceSantim: 14000, stockStep: 1),
-        ],
-      ),
-      _SellProduct(
-        id: 'bread',
-        name: 'Sliced White Bread',
-        category: 'Bakery',
-        priceSantim: 6500,
-        stock: 4,
-        stockUnit: 'loaves',
-        status: _ProductStatus.expired,
-        units: const [
-          _SellUnit(label: 'Loaf', priceSantim: 6500, stockStep: 1),
-        ],
-      ),
-      _SellProduct(
-        id: 'sugar',
-        name: 'Sugar',
-        category: 'Grains',
-        priceSantim: 9500,
-        stock: 15,
-        stockUnit: 'kg',
-        units: const [
-          _SellUnit(label: '1 kg', priceSantim: 9500, stockStep: 1),
-          _SellUnit(label: '500 g', priceSantim: 4800, stockStep: 0.5),
-        ],
-      ),
-      _SellProduct(
-        id: 'sunflower',
-        name: 'Sunflower Crisps',
-        category: 'Snacks',
-        priceSantim: 3500,
-        stock: 20,
-        stockUnit: 'packs',
-        units: const [
-          _SellUnit(label: 'Single pack', priceSantim: 3500, stockStep: 1),
-          _SellUnit(label: 'Box (10 packs)', priceSantim: 32000, stockStep: 10),
-        ],
-      ),
-    ];
-  }
-
-  static List<_SellCustomer> _createCustomers() {
-    return [
-      _SellCustomer(
-        id: 'c1',
-        name: 'Abebe Kebede',
-        phone: '+251 91 234 5678',
-        balanceSantim: 125000,
-      ),
-      _SellCustomer(
-        id: 'c2',
-        name: 'Tigist Haile',
-        phone: '+251 92 881 4410',
-        balanceSantim: 48000,
-      ),
-      _SellCustomer(
-        id: 'c3',
-        name: 'Mekonnen Tadesse',
-        phone: '+251 91 109 3321',
-        balanceSantim: 0,
-      ),
-    ];
-  }
-
-  static List<_CartLine> _createInitialCart() {
-    return [
-      _CartLine(
-        productId: 'ambo',
-        name: 'Ambo Water 1L',
-        unitLabel: 'Bottle (1L)',
-        unitPriceSantim: 4500,
-        quantity: 2,
-        stockStep: 1,
-      ),
-      _CartLine(
-        productId: 'sugar',
-        name: 'Sugar',
-        unitLabel: '1 kg',
-        unitPriceSantim: 9500,
-        quantity: 1,
-        stockStep: 1,
-      ),
-    ];
   }
 
   static const _cardShadow = [

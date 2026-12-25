@@ -32,7 +32,8 @@ class MyApp extends StatelessWidget {
       initialRoute: AppNavigation.homeRoute,
       routes: {
         AppNavigation.homeRoute: (_) => const HomePage(),
-        AppNavigation.sellRoute: (_) => const SellScreen(),
+        AppNavigation.sellRoute: (_) =>
+            SellScreen(database: database ?? appDatabase),
         AppNavigation.productsRoute: (_) =>
             ProductsScreen(database: database ?? appDatabase),
         AppNavigation.creditRoute: (_) => const CreditScreen(),

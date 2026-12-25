@@ -246,6 +246,7 @@ class _DemoProduct {
     required this.stockQuantity,
     required this.threshold,
     this.expiryDate,
+    this.additionalSaleUnits = const [],
   });
 
   final String name;
@@ -261,6 +262,21 @@ class _DemoProduct {
   final int stockQuantity;
   final int threshold;
   final DateTime? expiryDate;
+  final List<_DemoSaleUnit> additionalSaleUnits;
+}
+
+class _DemoSaleUnit {
+  const _DemoSaleUnit({
+    required this.label,
+    required this.unitType,
+    required this.quantityInStockUnits,
+    required this.priceSantim,
+  });
+
+  final String label;
+  final String unitType;
+  final int quantityInStockUnits;
+  final int priceSantim;
 }
 
 @DriftDatabase(
@@ -287,7 +303,11 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> seedDemoDataIfEmpty() async {
     await transaction(() async {
-      if ((await select(shops).get()).isNotEmpty) return;
+      final existingShops = await select(shops).get();
+      if (existingShops.isNotEmpty) {
+        await _seedDemoCustomersIfEmpty(existingShops.first.id);
+        return;
+      }
 
       final shopId = _uuid.v4();
       final userId = _uuid.v4();
@@ -302,6 +322,7 @@ class AppDatabase extends _$AppDatabase {
           phone: '+251900000000',
         ),
       );
+      await _seedDemoCustomersIfEmpty(shopId);
 
       const categoryNames = [
         'Beverages',
@@ -336,6 +357,14 @@ class AppDatabase extends _$AppDatabase {
           stockQuantity: 24000,
           threshold: 8000,
           expiryDate: DateTime(2027, 3, 15),
+          additionalSaleUnits: [
+            _DemoSaleUnit(
+              label: 'Pack (12 bottles)',
+              unitType: 'volume',
+              quantityInStockUnits: 12000,
+              priceSantim: 51000,
+            ),
+          ],
         ),
         _DemoProduct(
           name: 'Coca-Cola 500ml',
@@ -351,6 +380,14 @@ class AppDatabase extends _$AppDatabase {
           stockQuantity: 9000,
           threshold: 3000,
           expiryDate: DateTime(2027, 2, 20),
+          additionalSaleUnits: [
+            _DemoSaleUnit(
+              label: 'Pack (24 bottles)',
+              unitType: 'volume',
+              quantityInStockUnits: 12000,
+              priceSantim: 126000,
+            ),
+          ],
         ),
         _DemoProduct(
           name: 'Fanta 500ml',
@@ -396,6 +433,14 @@ class AppDatabase extends _$AppDatabase {
           stockQuantity: 30,
           threshold: 10,
           expiryDate: DateTime(2027, 8, 10),
+          additionalSaleUnits: [
+            _DemoSaleUnit(
+              label: 'Carton (20 packs)',
+              unitType: 'pack',
+              quantityInStockUnits: 20,
+              priceSantim: 162000,
+            ),
+          ],
         ),
         _DemoProduct(
           name: 'Omo Detergent 500g',
@@ -439,6 +484,14 @@ class AppDatabase extends _$AppDatabase {
           priceSantim: 9500,
           stockQuantity: 15000,
           threshold: 5000,
+          additionalSaleUnits: [
+            _DemoSaleUnit(
+              label: '500 g',
+              unitType: 'weight',
+              quantityInStockUnits: 500,
+              priceSantim: 4800,
+            ),
+          ],
         ),
         _DemoProduct(
           name: 'Sunflower Crisps',
@@ -454,6 +507,20 @@ class AppDatabase extends _$AppDatabase {
           stockQuantity: 240,
           threshold: 72,
           expiryDate: DateTime(2027, 5, 5),
+          additionalSaleUnits: [
+            _DemoSaleUnit(
+              label: 'Single pack',
+              unitType: 'singleFromPack',
+              quantityInStockUnits: 12,
+              priceSantim: 3500,
+            ),
+            _DemoSaleUnit(
+              label: 'Box (10 packs)',
+              unitType: 'singleFromPack',
+              quantityInStockUnits: 120,
+              priceSantim: 32000,
+            ),
+          ],
         ),
         _DemoProduct(
           name: 'Yoghurt 250g',
@@ -505,6 +572,18 @@ class AppDatabase extends _$AppDatabase {
             isDefaultForSale: const Value(true),
           ),
         );
+        for (final unit in demo.additionalSaleUnits) {
+          await into(productUnits).insert(
+            ProductUnitsCompanion.insert(
+              productId: productId,
+              label: unit.label,
+              unitType: unit.unitType,
+              quantityInStockUnits: unit.quantityInStockUnits,
+              sellingPriceSantim: Value(unit.priceSantim),
+              unitRole: 'sale',
+            ),
+          );
+        }
 
         final batchId = _uuid.v4();
         await into(stockBatches).insert(
@@ -532,6 +611,28 @@ class AppDatabase extends _$AppDatabase {
         }
       }
     });
+  }
+
+  Future<void> _seedDemoCustomersIfEmpty(String shopId) async {
+    final existing = await (select(customers)
+          ..where((customer) => customer.shopId.equals(shopId)))
+        .get();
+    if (existing.isNotEmpty) return;
+
+    const demoCustomers = [
+      ('Abebe Kebede', '+251 91 234 5678'),
+      ('Tigist Haile', '+251 92 881 4410'),
+      ('Mekonnen Tadesse', '+251 91 109 3321'),
+    ];
+    for (final (name, phone) in demoCustomers) {
+      await into(customers).insert(
+        CustomersCompanion.insert(
+          shopId: shopId,
+          name: name,
+          phone: phone,
+        ),
+      );
+    }
   }
 
   @override
