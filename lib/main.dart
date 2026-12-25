@@ -1,0 +1,68 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:ohana/core/navigation/app_navigation.dart';
+import 'package:ohana/features/credit/presentation/screens/credit_screen.dart';
+import 'package:ohana/features/home/presentation/screens/home_page.dart';
+import 'package:ohana/features/products/presentation/screens/products_screen.dart';
+import 'package:ohana/features/reports/presentation/screens/reports_screen.dart';
+import 'package:ohana/features/sales/presentation/screens/sell_screen.dart';
+
+const _emerald = Color(0xFF12A876);
+const _cream = Color(0xFFFBF9F3);
+
+void main() {
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Ohana',
+      debugShowCheckedModeBanner: false,
+      initialRoute: AppNavigation.homeRoute,
+      routes: {
+        AppNavigation.homeRoute: (_) => const HomePage(),
+        AppNavigation.sellRoute: (_) => const SellScreen(),
+        AppNavigation.productsRoute: (_) => const ProductsScreen(),
+        AppNavigation.creditRoute: (_) => const CreditScreen(),
+        AppNavigation.reportsRoute: (_) => const ReportsScreen(),
+      },
+      theme: ThemeData(
+        useMaterial3: true,
+        fontFamily: 'Poppins',
+        colorScheme: ColorScheme.fromSeed(seedColor: _emerald),
+        scaffoldBackgroundColor: _cream,
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 18,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: Color(0xFFE7E6DF)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: _emerald, width: 1.5),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: Colors.redAccent),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,1947 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sell (POS) — Ohana</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script
+      id="tailwind-config"
+      data-stitch-original-src="7dc889c0ab05b9bf===../../tailwind.config.js"
+    >
+      /** @type {import('tailwindcss').Config} */
+      globalThis.tailwind = globalThis.tailwind || {};
+      globalThis.tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "forest-green": "#0B3D2E",
+              "emerald-bright": "#12A876",
+              "mango-orange": "#FF9F1C",
+              "mango-deep": "#F3950C",
+              "cream-bg": "#FBF9F3",
+              success: "#006C4A",
+              "on-success": "#FFFFFF",
+              error: "#BA1A1A",
+              "on-error": "#FFFFFF",
+              "light-primary": "#0B3D2E",
+              "light-on-primary": "#FFFFFF",
+              "light-primary-container": "#CAFCE5",
+              "light-on-primary-container": "#002116",
+              "light-secondary": "#12A876",
+              "light-on-secondary": "#002114",
+              "light-secondary-container": "#BEFFDC",
+              "light-on-secondary-container": "#002114",
+              "light-tertiary": "#FF9F1C",
+              "light-on-tertiary": "#2C1700",
+              "light-tertiary-container": "#FFDCBC",
+              "light-on-tertiary-container": "#2C1700",
+              "light-surface": "#FBF9F3",
+              "light-on-surface": "#1B1C19",
+              "light-surface-container-low": "#FEFCF6",
+              "light-surface-container": "#F2F1EB",
+              "light-surface-container-high": "#FFFFFF",
+              "light-on-surface-variant": "#414944",
+              "light-outline": "#717974",
+              "light-outline-variant": "#DCE4DF",
+              "dark-primary": "#A0D1BC",
+              "dark-on-primary": "#002116",
+              "dark-primary-container": "#214F3F",
+              "dark-on-primary-container": "#CAFCE5",
+              "dark-secondary": "#5DDDA6",
+              "dark-on-secondary": "#002114",
+              "dark-secondary-container": "#005237",
+              "dark-on-secondary-container": "#BEFFDC",
+              "dark-tertiary": "#FFB86B",
+              "dark-on-tertiary": "#2C1700",
+              "dark-tertiary-container": "#683D00",
+              "dark-on-tertiary-container": "#FFDCBC",
+              "dark-surface": "#161D1A",
+              "dark-on-surface": "#F2F1EB",
+              "dark-surface-container-low": "#1B1C19",
+              "dark-surface-container": "#2A322E",
+              "dark-surface-container-high": "#30312D",
+              "dark-on-surface-variant": "#C0C8C3",
+              "dark-outline": "#8A938D",
+              "dark-outline-variant": "#414944",
+            },
+            borderRadius: {
+              sm: "8px",
+              DEFAULT: "16px",
+              md: "20px",
+              lg: "24px",
+              xl: "28px",
+              full: "9999px",
+            },
+            spacing: {
+              "gutter-xs": "4px",
+              "gutter-sm": "8px",
+              "gutter-md": "16px",
+              "gutter-lg": "24px",
+              "gutter-xl": "32px",
+              section: "40px",
+              "page-margin": "20px",
+            },
+            fontFamily: {
+              display: ['"Poppins"', "sans-serif"],
+              headline: ['"Poppins"', "sans-serif"],
+              title: ['"Poppins"', "sans-serif"],
+              body: ['"Poppins"', "sans-serif"],
+              label: ['"Poppins"', "sans-serif"],
+            },
+            fontSize: {
+              "display-lg": [
+                "36px",
+                {
+                  lineHeight: "42px",
+                  letterSpacing: "-0.5px",
+                  fontWeight: "700",
+                },
+              ],
+              "display-lg-mobile": [
+                "28px",
+                {
+                  lineHeight: "34px",
+                  letterSpacing: "-0.3px",
+                  fontWeight: "700",
+                },
+              ],
+              "headline-lg": [
+                "26px",
+                {
+                  lineHeight: "32px",
+                  letterSpacing: "-0.2px",
+                  fontWeight: "700",
+                },
+              ],
+              "headline-md": [
+                "22px",
+                {
+                  lineHeight: "28px",
+                  letterSpacing: "-0.1px",
+                  fontWeight: "600",
+                },
+              ],
+              "title-lg": [
+                "18px",
+                { lineHeight: "24px", letterSpacing: "0px", fontWeight: "600" },
+              ],
+              "title-md": [
+                "16px",
+                { lineHeight: "22px", letterSpacing: "0px", fontWeight: "600" },
+              ],
+              "body-lg": [
+                "16px",
+                { lineHeight: "24px", letterSpacing: "0px", fontWeight: "500" },
+              ],
+              "body-md": [
+                "14px",
+                { lineHeight: "20px", letterSpacing: "0px", fontWeight: "400" },
+              ],
+              "label-lg": [
+                "15px",
+                {
+                  lineHeight: "20px",
+                  letterSpacing: "0.1px",
+                  fontWeight: "600",
+                },
+              ],
+              "label-md": [
+                "13px",
+                {
+                  lineHeight: "18px",
+                  letterSpacing: "0.1px",
+                  fontWeight: "500",
+                },
+              ],
+              "label-sm": [
+                "12px",
+                {
+                  lineHeight: "16px",
+                  letterSpacing: "0.2px",
+                  fontWeight: "600",
+                },
+              ],
+            },
+            transitionDuration: {
+              "state-change": "200ms",
+              "toggle-slide": "280ms",
+              "surface-enter": "320ms",
+              "hero-float": "3600ms",
+            },
+            transitionDelay: {
+              "state-change": "0ms",
+              "toggle-slide": "0ms",
+              "surface-enter": "0ms",
+              "hero-float": "0ms",
+            },
+            transitionTimingFunction: {
+              "state-change": "cubic-bezier(0.2, 0, 0, 1)",
+              "toggle-slide": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+              "surface-enter": "cubic-bezier(0.2, 0, 0, 1)",
+              "hero-float": "ease-in-out",
+            },
+          },
+        },
+      };
+      if (typeof module !== "undefined")
+        module.exports = globalThis.tailwind.config;
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
+      rel="stylesheet"
+    />
+    <style>
+      .material-symbols-outlined,
+      .material-symbols-rounded,
+      .material-symbols-sharp,
+      .material-icons {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        line-height: 1 !important;
+        box-sizing: content-box;
+        overflow: hidden;
+        white-space: nowrap;
+        direction: ltr;
+        vertical-align: middle;
+      }
+      [hidden] {
+        display: none !important;
+      }
+
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+
+      .card-surface-shadow {
+        box-shadow:
+          0 6px 20px -6px rgba(11, 61, 46, 0.08),
+          0 1px 4px rgba(11, 61, 46, 0.04);
+      }
+
+      .cart-bar-shadow {
+        box-shadow:
+          0 14px 30px -8px rgba(11, 61, 46, 0.36),
+          0 4px 12px -2px rgba(11, 61, 46, 0.18);
+      }
+
+      .bottom-nav-shadow {
+        box-shadow: 0 -4px 18px -4px rgba(11, 61, 46, 0.08);
+      }
+
+      .sheet-shadow {
+        box-shadow: 0 -16px 40px -8px rgba(11, 61, 46, 0.24);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body
+    class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container"
+  >
+    <div
+      class="min-h-[884px] w-full max-w-md mx-auto bg-light-surface flex flex-col pb-40"
+      data-stitch-vh="min-h-[884px]===min-h-screen"
+    >
+      <!-- 1. MAIN SELL HEADER -->
+      <header class="bg-light-primary px-page-margin pt-gutter-md pb-gutter-lg">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="min-w-0 flex flex-col">
+            <h1
+              class="font-headline text-headline-md text-light-on-primary"
+              data-design-text-token="headline-md"
+            >
+              Sell
+            </h1>
+            <p
+              class="font-body text-label-sm text-light-primary-container truncate"
+              data-design-text-token="label-sm"
+            >
+              Abebe Mini Market
+            </p>
+          </div>
+
+          <!-- Compact Sync Status Pill (Tap to toggle Synced / Offline / Waiting to sync) -->
+          <button
+            type="button"
+            id="sync-status-btn"
+            aria-label="Synchronization status: Synced"
+            class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1.5 rounded-full bg-light-on-primary/10 border border-light-on-primary/20 text-light-on-primary hover:bg-light-on-primary/15 transition-colors duration-state-change shrink-0"
+          >
+            <span
+              id="sync-icon"
+              class="material-symbols-outlined text-light-secondary-container"
+              style="font-size: 15px; font-variation-settings: &#39;FILL&#39; 1;"
+              aria-hidden="true"
+              >check_circle</span
+            >
+            <span
+              id="sync-label"
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Synced</span
+            >
+          </button>
+        </div>
+      </header>
+
+      <!-- OFFLINE NOTICE BANNER -->
+      <div
+        id="offline-banner"
+        hidden
+        class="mx-page-margin mt-gutter-sm rounded-lg bg-light-tertiary-container border border-mango-orange/40 px-gutter-md py-gutter-sm flex items-center gap-gutter-sm"
+      >
+        <span
+          class="material-symbols-outlined text-light-on-tertiary-container shrink-0"
+          style="font-size: 18px"
+          aria-hidden="true"
+          >cloud_off</span
+        >
+        <p
+          class="font-body text-label-sm text-light-on-tertiary-container text-pretty"
+          data-design-text-token="label-sm"
+        >
+          Offline mode: using local stock. Completed sales save on device as
+          Waiting to sync.
+        </p>
+      </div>
+
+      <!-- SEARCH & CATEGORIES -->
+      <section
+        class="px-page-margin pt-gutter-md pb-gutter-sm flex flex-col gap-gutter-sm"
+        aria-label="Search and filter products"
+      >
+        <!-- Search Field -->
+        <div
+          class="card-surface-shadow flex items-center h-12 rounded-lg bg-light-surface-container-high border border-light-outline-variant px-gutter-md gap-gutter-sm focus-within:border-light-secondary focus-within:ring-2 focus-within:ring-light-secondary/20"
+        >
+          <span
+            class="material-symbols-outlined text-light-on-surface-variant shrink-0"
+            style="font-size: 20px"
+            aria-hidden="true"
+            >search</span
+          >
+          <input
+            id="product-search"
+            type="search"
+            placeholder="Search products by name..."
+            aria-label="Search products by name"
+            class="w-full bg-transparent border-0 p-0 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:ring-0 focus:outline-none"
+          />
+          <button
+            type="button"
+            id="clear-search-btn"
+            hidden
+            aria-label="Clear search"
+            class="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container shrink-0"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 18px"
+              aria-hidden="true"
+              >close</span
+            >
+          </button>
+        </div>
+
+        <!-- Horizontally Scrollable Category Chips -->
+        <div
+          id="category-chips"
+          class="flex items-center gap-gutter-sm overflow-x-auto no-scrollbar py-1"
+          role="tablist"
+          aria-label="Product categories"
+        >
+          <!-- Populated by script -->
+        </div>
+      </section>
+
+      <!-- PRODUCT LIST (Alphabetical, Compact Rows) -->
+      <main class="px-page-margin flex-1 flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2
+            class="font-title text-label-lg text-light-primary"
+            data-design-text-token="label-lg"
+          >
+            Products
+          </h2>
+          <span
+            id="product-count"
+            class="font-body text-label-sm text-light-on-surface-variant tabular-nums"
+            data-design-text-token="label-sm"
+            >9 items</span
+          >
+        </div>
+
+        <div
+          id="product-list"
+          class="card-surface-shadow rounded-lg bg-light-surface-container-high border border-light-outline-variant divide-y divide-light-outline-variant overflow-hidden"
+        >
+          <!-- Populated alphabetically by script -->
+        </div>
+
+        <div
+          id="empty-search-state"
+          hidden
+          class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-lg text-center flex flex-col items-center gap-gutter-xs"
+        >
+          <span
+            class="material-symbols-outlined text-light-on-surface-variant"
+            style="font-size: 28px"
+            aria-hidden="true"
+            >search_off</span
+          >
+          <p
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+          >
+            No matching products
+          </p>
+          <p
+            class="font-body text-label-sm text-light-on-surface-variant"
+            data-design-text-token="label-sm"
+          >
+            Try a different product name or switch category.
+          </p>
+        </div>
+      </main>
+
+      <!-- 3. FIXED CART BAR (Above Bottom Navigation) -->
+      <div
+        id="fixed-cart-bar"
+        class="fixed bottom-16 left-1/2 -translate-x-1/2 w-full max-w-md z-20 px-page-margin pb-gutter-sm"
+      >
+        <button
+          type="button"
+          id="open-cart-btn"
+          class="cart-bar-shadow w-full rounded-lg bg-light-primary text-light-on-primary px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm hover:brightness-110 active:scale-[0.99] transition-transform duration-state-change"
+        >
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span
+              class="px-gutter-sm py-1 rounded-full bg-mango-orange text-light-on-tertiary font-label text-label-sm tabular-nums shrink-0"
+              id="cart-bar-count"
+              data-design-text-token="label-sm"
+              >3 items</span
+            >
+            <span
+              class="font-headline text-title-md text-light-on-primary tabular-nums truncate"
+              id="cart-bar-total"
+              data-design-text-token="title-md"
+              >ETB 185.00</span
+            >
+          </div>
+          <div
+            class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary-container shrink-0"
+            data-design-text-token="label-md"
+          >
+            <span>View Cart</span>
+            <span
+              class="material-symbols-outlined text-mango-orange"
+              style="font-size: 18px"
+              aria-hidden="true"
+              >arrow_forward</span
+            >
+          </div>
+        </button>
+      </div>
+
+      <!-- 8. FIXED BOTTOM NAVIGATION (Sell Active) -->
+      <nav
+        class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-light-surface border-t border-light-outline-variant bottom-nav-shadow px-gutter-sm py-gutter-sm"
+        aria-label="Primary navigation"
+      >
+        <div class="grid grid-cols-5 items-center">
+          <a
+            href="#home"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >home</span
+            >
+            <span
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Home</span
+            >
+          </a>
+
+          <a
+            href="#sell"
+            aria-current="page"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-primary"
+          >
+            <div
+              class="px-gutter-sm py-0.5 rounded-full bg-light-primary-container flex items-center justify-center"
+            >
+              <span
+                class="material-symbols-outlined text-light-primary"
+                style="font-size: 20px; font-variation-settings: &#39;FILL&#39; 1;"
+                aria-hidden="true"
+                >shopping_cart</span
+              >
+            </div>
+            <span
+              class="font-label text-label-sm text-light-primary"
+              data-design-text-token="label-sm"
+              >Sell</span
+            >
+          </a>
+
+          <a
+            href="#products"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >inventory_2</span
+            >
+            <span
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Products</span
+            >
+          </a>
+
+          <a
+            href="#credit"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >account_balance_wallet</span
+            >
+            <span
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Credit</span
+            >
+          </a>
+
+          <a
+            href="#reports"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >bar_chart</span
+            >
+            <span
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Reports</span
+            >
+          </a>
+        </div>
+      </nav>
+    </div>
+
+    <!-- 2. PRODUCT UNIT SELECTION — BOTTOM SHEET -->
+    <div
+      id="unit-sheet-backdrop"
+      hidden
+      class="fixed inset-0 z-40 bg-forest-green/45 backdrop-blur-xs flex items-end justify-center"
+    >
+      <div
+        class="w-full max-w-md bg-light-surface rounded-t-xl sheet-shadow p-gutter-lg flex flex-col gap-gutter-md"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sheet-product-name"
+      >
+        <div
+          class="w-10 h-1 rounded-full bg-light-outline-variant mx-auto"
+        ></div>
+
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div>
+            <h3
+              id="sheet-product-name"
+              class="font-headline text-headline-md text-light-on-surface"
+              data-design-text-token="headline-md"
+            >
+              Product Name
+            </h3>
+            <p
+              id="sheet-stock-info"
+              class="font-body text-label-md text-light-on-surface-variant tabular-nums"
+              data-design-text-token="label-md"
+            >
+              24 bottles available
+            </p>
+          </div>
+          <button
+            type="button"
+            id="close-unit-sheet"
+            aria-label="Close unit selector"
+            class="w-9 h-9 rounded-full bg-light-surface-container flex items-center justify-center text-light-on-surface-variant"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >close</span
+            >
+          </button>
+        </div>
+
+        <!-- Selling Unit Selector -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span
+            class="font-label text-label-md text-light-primary"
+            data-design-text-token="label-md"
+            >Selling Unit</span
+          >
+          <div id="sheet-unit-options" class="grid grid-cols-2 gap-gutter-sm">
+            <!-- Populated for configured units of selected product -->
+          </div>
+        </div>
+
+        <!-- Quantity Selector -->
+        <div
+          class="flex items-center justify-between gap-gutter-md bg-light-surface-container-high border border-light-outline-variant rounded-lg p-gutter-sm"
+        >
+          <button
+            type="button"
+            id="sheet-qty-minus"
+            aria-label="Decrease quantity"
+            class="w-12 h-12 rounded-sm bg-light-surface-container flex items-center justify-center text-light-primary hover:bg-light-primary-container"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 22px"
+              aria-hidden="true"
+              >remove</span
+            >
+          </button>
+          <input
+            id="sheet-qty-input"
+            type="number"
+            min="1"
+            value="1"
+            aria-label="Quantity"
+            class="w-20 text-center bg-transparent border-0 font-headline text-headline-md text-light-on-surface tabular-nums focus:ring-0"
+          />
+          <button
+            type="button"
+            id="sheet-qty-plus"
+            aria-label="Increase quantity"
+            class="w-12 h-12 rounded-sm bg-light-primary-container flex items-center justify-center text-light-primary hover:brightness-95"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 22px"
+              aria-hidden="true"
+              >add</span
+            >
+          </button>
+        </div>
+
+        <!-- Subtotal + Add to Cart -->
+        <div class="flex items-center justify-between pt-gutter-xs">
+          <span
+            class="font-body text-body-md text-light-on-surface-variant"
+            data-design-text-token="body-md"
+            >Subtotal</span
+          >
+          <span
+            id="sheet-subtotal"
+            class="font-headline text-headline-md text-light-primary tabular-nums"
+            data-design-text-token="headline-md"
+            >ETB 45.00</span
+          >
+        </div>
+
+        <button
+          type="button"
+          id="sheet-add-btn"
+          class="w-full h-14 rounded-lg bg-light-primary text-light-on-primary font-title text-title-md flex items-center justify-center gap-gutter-sm hover:brightness-110 active:scale-[0.99]"
+        >
+          <span
+            class="material-symbols-outlined"
+            style="font-size: 20px"
+            aria-hidden="true"
+            >add_shopping_cart</span
+          >
+          <span data-design-text-token="title-md">Add to Cart</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4. FULL-SCREEN CART VIEW -->
+    <div
+      id="cart-modal"
+      hidden
+      class="fixed inset-0 z-50 bg-light-surface flex justify-center"
+    >
+      <div
+        class="w-full max-w-md min-h-[884px] flex flex-col bg-light-surface"
+        data-stitch-vh="min-h-[884px]===min-h-screen"
+      >
+        <header
+          class="bg-light-primary px-page-margin py-gutter-md flex items-center justify-between text-light-on-primary"
+        >
+          <button
+            type="button"
+            id="close-cart-btn"
+            aria-label="Back to products"
+            class="w-10 h-10 rounded-full bg-light-on-primary/10 flex items-center justify-center"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >arrow_back</span
+            >
+          </button>
+          <h2
+            class="font-headline text-title-lg"
+            data-design-text-token="title-lg"
+          >
+            Current Cart
+          </h2>
+          <span
+            id="cart-header-count"
+            class="font-label text-label-md text-light-primary-container tabular-nums"
+            data-design-text-token="label-md"
+            >3 items</span
+          >
+        </header>
+
+        <div
+          id="cart-items-list"
+          class="flex-1 overflow-y-auto px-page-margin py-gutter-md flex flex-col gap-gutter-sm"
+        >
+          <!-- Populated by script -->
+        </div>
+
+        <footer
+          class="bg-light-surface-container-high border-t border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md"
+        >
+          <div class="flex items-center justify-between">
+            <span
+              class="font-title text-title-md text-light-on-surface-variant"
+              data-design-text-token="title-md"
+              >Order Total</span
+            >
+            <span
+              id="cart-modal-total"
+              class="font-headline text-headline-lg text-light-primary tabular-nums"
+              data-design-text-token="headline-lg"
+              >ETB 185.00</span
+            >
+          </div>
+          <button
+            type="button"
+            id="proceed-checkout-btn"
+            class="w-full h-14 rounded-lg bg-light-primary text-light-on-primary font-title text-title-md flex items-center justify-center gap-gutter-sm hover:brightness-110"
+          >
+            <span data-design-text-token="title-md">Proceed to Checkout</span>
+            <span
+              class="material-symbols-outlined text-mango-orange"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >arrow_forward</span
+            >
+          </button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- 5. CHECKOUT MODAL -->
+    <div
+      id="checkout-modal"
+      hidden
+      class="fixed inset-0 z-50 bg-light-surface flex justify-center"
+    >
+      <div
+        class="w-full max-w-md min-h-[884px] flex flex-col bg-light-surface"
+        data-stitch-vh="min-h-[884px]===min-h-screen"
+      >
+        <header
+          class="bg-light-primary px-page-margin py-gutter-md flex items-center justify-between text-light-on-primary"
+        >
+          <button
+            type="button"
+            id="back-to-cart-btn"
+            aria-label="Back to cart"
+            class="w-10 h-10 rounded-full bg-light-on-primary/10 flex items-center justify-center"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >arrow_back</span
+            >
+          </button>
+          <h2
+            class="font-headline text-title-lg"
+            data-design-text-token="title-lg"
+          >
+            Checkout
+          </h2>
+          <span class="w-10" aria-hidden="true"></span>
+        </header>
+
+        <div
+          class="flex-1 overflow-y-auto px-page-margin py-gutter-lg flex flex-col gap-gutter-lg"
+        >
+          <!-- Amount Due Banner -->
+          <div
+            class="rounded-lg bg-light-primary p-gutter-lg text-light-on-primary flex items-center justify-between"
+          >
+            <span
+              class="font-label text-label-lg text-light-primary-container"
+              data-design-text-token="label-lg"
+              >Amount Due</span
+            >
+            <span
+              id="checkout-amount-due"
+              class="font-headline text-headline-lg tabular-nums"
+              data-design-text-token="headline-lg"
+              >ETB 185.00</span
+            >
+          </div>
+
+          <!-- Payment Method Selection -->
+          <div
+            class="grid grid-cols-2 gap-gutter-md"
+            role="tablist"
+            aria-label="Payment method"
+          >
+            <button
+              type="button"
+              id="pay-cash-tab"
+              role="tab"
+              aria-selected="true"
+              class="h-14 rounded-lg border-2 border-light-primary bg-light-primary-container text-light-on-primary-container font-title text-title-md flex items-center justify-center gap-gutter-sm"
+            >
+              <span
+                class="material-symbols-outlined"
+                style="font-size: 20px"
+                aria-hidden="true"
+                >payments</span
+              >
+              <span data-design-text-token="title-md">Cash</span>
+            </button>
+            <button
+              type="button"
+              id="pay-credit-tab"
+              role="tab"
+              aria-selected="false"
+              class="h-14 rounded-lg border border-light-outline-variant bg-light-surface-container-high text-light-on-surface font-title text-title-md flex items-center justify-center gap-gutter-sm"
+            >
+              <span
+                class="material-symbols-outlined"
+                style="font-size: 20px"
+                aria-hidden="true"
+                >person_check</span
+              >
+              <span data-design-text-token="title-md">Credit</span>
+            </button>
+          </div>
+
+          <!-- CASH PANEL -->
+          <div id="cash-panel" class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <label
+                for="cash-received-input"
+                class="font-label text-label-md text-light-on-surface"
+                data-design-text-token="label-md"
+                >Amount Received (ETB)</label
+              >
+              <input
+                id="cash-received-input"
+                type="number"
+                min="0"
+                step="1"
+                placeholder="200"
+                class="h-14 rounded-lg bg-light-surface-container-high border border-light-outline-variant px-gutter-md font-headline text-headline-md text-light-on-surface tabular-nums focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+              />
+            </div>
+
+            <!-- Quick Cash Chips -->
+            <div class="flex flex-wrap gap-gutter-sm">
+              <button
+                type="button"
+                data-cash-preset="exact"
+                class="cash-preset-btn px-gutter-md py-gutter-xs rounded-full bg-light-surface-container border border-light-outline-variant font-label text-label-md text-light-primary"
+              >
+                Exact
+              </button>
+              <button
+                type="button"
+                data-cash-preset="200"
+                class="cash-preset-btn px-gutter-md py-gutter-xs rounded-full bg-light-surface-container border border-light-outline-variant font-label text-label-md text-light-primary tabular-nums"
+              >
+                ETB 200
+              </button>
+              <button
+                type="button"
+                data-cash-preset="500"
+                class="cash-preset-btn px-gutter-md py-gutter-xs rounded-full bg-light-surface-container border border-light-outline-variant font-label text-label-md text-light-primary tabular-nums"
+              >
+                ETB 500
+              </button>
+              <button
+                type="button"
+                data-cash-preset="1000"
+                class="cash-preset-btn px-gutter-md py-gutter-xs rounded-full bg-light-surface-container border border-light-outline-variant font-label text-label-md text-light-primary tabular-nums"
+              >
+                ETB 1,000
+              </button>
+            </div>
+
+            <div
+              class="rounded-lg bg-light-surface-container p-gutter-md flex items-center justify-between"
+            >
+              <span
+                class="font-title text-title-md text-light-on-surface-variant"
+                data-design-text-token="title-md"
+                >Change Due</span
+              >
+              <span
+                id="cash-change-due"
+                class="font-headline text-headline-md text-light-primary tabular-nums"
+                data-design-text-token="headline-md"
+                >ETB 15.00</span
+              >
+            </div>
+          </div>
+
+          <!-- CREDIT PANEL -->
+          <div id="credit-panel" hidden class="flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <label
+                for="customer-search"
+                class="font-label text-label-md text-light-on-surface"
+                data-design-text-token="label-md"
+                >Select Customer</label
+              >
+              <button
+                type="button"
+                id="toggle-new-customer"
+                class="font-label text-label-md text-light-primary hover:underline"
+              >
+                + Add New Customer
+              </button>
+            </div>
+
+            <input
+              id="customer-search"
+              type="search"
+              placeholder="Search by name or +251 phone..."
+              class="h-12 rounded-lg bg-light-surface-container-high border border-light-outline-variant px-gutter-md font-body text-body-md text-light-on-surface focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+            />
+
+            <!-- Inline New Customer Form -->
+            <div
+              id="new-customer-form"
+              hidden
+              class="rounded-lg bg-light-surface-container p-gutter-md flex flex-col gap-gutter-sm border border-light-outline-variant"
+            >
+              <input
+                id="new-cust-name"
+                type="text"
+                placeholder="Customer full name"
+                class="h-11 rounded bg-light-surface-container-high border border-light-outline-variant px-gutter-sm font-body text-body-md"
+              />
+              <input
+                id="new-cust-phone"
+                type="tel"
+                placeholder="+251 91 ..."
+                class="h-11 rounded bg-light-surface-container-high border border-light-outline-variant px-gutter-sm font-body text-body-md tabular-nums"
+              />
+              <button
+                type="button"
+                id="save-new-cust-btn"
+                class="h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md"
+              >
+                Save &amp; Select
+              </button>
+            </div>
+
+            <div
+              id="customer-list"
+              class="rounded-lg bg-light-surface-container-high border border-light-outline-variant divide-y divide-light-outline-variant overflow-hidden"
+            >
+              <!-- Populated by script -->
+            </div>
+          </div>
+
+          <p
+            id="checkout-error"
+            hidden
+            role="alert"
+            class="font-label text-label-md text-error"
+          ></p>
+        </div>
+
+        <footer
+          class="bg-light-surface-container-high border-t border-light-outline-variant p-gutter-lg"
+        >
+          <button
+            type="button"
+            id="complete-sale-btn"
+            class="w-full h-14 rounded-lg bg-light-primary text-light-on-primary font-title text-title-md flex items-center justify-center gap-gutter-sm hover:brightness-110 disabled:opacity-50"
+          >
+            <span data-design-text-token="title-md">Complete Sale</span>
+            <span
+              class="material-symbols-outlined text-mango-orange"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >check_circle</span
+            >
+          </button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- 6. SALE SUCCESS CONFIRMATION -->
+    <div
+      id="success-modal"
+      hidden
+      class="fixed inset-0 z-50 bg-light-surface flex justify-center"
+    >
+      <div
+        class="w-full max-w-md min-h-[884px] flex flex-col justify-between bg-light-surface px-page-margin py-gutter-xl"
+        data-stitch-vh="min-h-[884px]===min-h-screen"
+      >
+        <div
+          class="flex flex-col items-center text-center gap-gutter-md pt-gutter-lg"
+        >
+          <div
+            class="w-20 h-20 rounded-full bg-light-primary-container flex items-center justify-center"
+          >
+            <span
+              class="material-symbols-outlined text-light-primary"
+              style="font-size: 44px; font-variation-settings: &#39;FILL&#39; 1;"
+              aria-hidden="true"
+              >check_circle</span
+            >
+          </div>
+          <h2
+            class="font-headline text-headline-lg text-light-primary"
+            data-design-text-token="headline-lg"
+          >
+            Sale Completed!
+          </h2>
+          <p
+            id="success-ref"
+            class="font-label text-label-md text-light-on-surface-variant tabular-nums"
+            data-design-text-token="label-md"
+          >
+            Ref: TXN-2026-0842
+          </p>
+
+          <div
+            class="w-full rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm text-left mt-gutter-sm card-surface-shadow"
+          >
+            <div class="flex items-center justify-between">
+              <span
+                class="font-body text-body-md text-light-on-surface-variant"
+                data-design-text-token="body-md"
+                >Total Amount</span
+              >
+              <span
+                id="success-total"
+                class="font-headline text-title-lg text-light-primary tabular-nums"
+                data-design-text-token="title-lg"
+                >ETB 185.00</span
+              >
+            </div>
+            <div class="flex items-center justify-between">
+              <span
+                class="font-body text-body-md text-light-on-surface-variant"
+                data-design-text-token="body-md"
+                >Payment Method</span
+              >
+              <span
+                id="success-method"
+                class="font-title text-label-lg text-light-on-surface"
+                data-design-text-token="label-lg"
+                >Cash</span
+              >
+            </div>
+            <div
+              id="success-change-row"
+              class="flex items-center justify-between"
+            >
+              <span
+                class="font-body text-body-md text-light-on-surface-variant"
+                data-design-text-token="body-md"
+                >Change Due</span
+              >
+              <span
+                id="success-change"
+                class="font-title text-label-lg text-light-primary tabular-nums"
+                data-design-text-token="label-lg"
+                >ETB 15.00</span
+              >
+            </div>
+            <div
+              class="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant"
+            >
+              <span
+                class="font-body text-label-md text-light-on-surface-variant"
+                data-design-text-token="label-md"
+                >Sync Status</span
+              >
+              <span
+                id="success-sync-badge"
+                class="px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm"
+                data-design-text-token="label-sm"
+                >Synced</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <button
+            type="button"
+            id="view-receipt-btn"
+            class="w-full h-12 rounded-lg bg-light-surface-container border border-light-outline-variant text-light-primary font-label text-label-lg"
+          >
+            View Receipt
+          </button>
+          <button
+            type="button"
+            id="new-sale-btn"
+            class="w-full h-14 rounded-lg bg-light-primary text-light-on-primary font-title text-title-md flex items-center justify-center gap-gutter-sm"
+          >
+            <span
+              class="material-symbols-outlined text-mango-orange"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >add_shopping_cart</span
+            >
+            <span data-design-text-token="title-md">New Sale</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const categories = [
+          "All",
+          "Beverages",
+          "Dairy",
+          "Bakery",
+          "Snacks",
+          "Grains",
+          "Household",
+        ];
+        let activeCategory = "All";
+        let searchQuery = "";
+        let syncMode = "synced"; // synced | offline | waiting
+
+        const products = [
+          {
+            id: "ambo",
+            name: "Ambo Water 1L",
+            category: "Beverages",
+            price: 45,
+            stock: 24,
+            unit: "bottles",
+            status: "ok",
+            units: [
+              { label: "Bottle (1L)", price: 45, stockStep: 1 },
+              { label: "Pack (12 bottles)", price: 510, stockStep: 12 },
+            ],
+          },
+          {
+            id: "coca",
+            name: "Coca-Cola 500ml",
+            category: "Beverages",
+            price: 55,
+            stock: 18,
+            unit: "bottles",
+            status: "ok",
+            units: [
+              { label: "Bottle (500ml)", price: 55, stockStep: 1 },
+              { label: "Pack (24 bottles)", price: 1260, stockStep: 24 },
+            ],
+          },
+          {
+            id: "fanta",
+            name: "Fanta 500ml",
+            category: "Beverages",
+            price: 55,
+            stock: 12,
+            unit: "bottles",
+            status: "ok",
+            units: [{ label: "Bottle (500ml)", price: 55, stockStep: 1 }],
+          },
+          {
+            id: "milk",
+            name: "Fresh Milk 1L",
+            category: "Dairy",
+            price: 120,
+            stock: 8,
+            unit: "bottles",
+            status: "low",
+            units: [{ label: "Bottle (1L)", price: 120, stockStep: 1 }],
+          },
+          {
+            id: "macaroni",
+            name: "Macaroni 500g",
+            category: "Grains",
+            price: 85,
+            stock: 30,
+            unit: "packs",
+            status: "ok",
+            units: [
+              { label: "Pack (500g)", price: 85, stockStep: 1 },
+              { label: "Carton (20 packs)", price: 1620, stockStep: 20 },
+            ],
+          },
+          {
+            id: "omo",
+            name: "Omo Detergent 500g",
+            category: "Household",
+            price: 140,
+            stock: 0,
+            unit: "packs",
+            status: "out",
+            units: [{ label: "Pack (500g)", price: 140, stockStep: 1 }],
+          },
+          {
+            id: "bread",
+            name: "Sliced White Bread",
+            category: "Bakery",
+            price: 65,
+            stock: 4,
+            unit: "loaves",
+            status: "expired",
+            units: [{ label: "Loaf", price: 65, stockStep: 1 }],
+          },
+          {
+            id: "sugar",
+            name: "Sugar",
+            category: "Grains",
+            price: 95,
+            stock: 15,
+            unit: "kg",
+            status: "ok",
+            units: [
+              { label: "1 kg", price: 95, stockStep: 1 },
+              { label: "500 g", price: 48, stockStep: 0.5 },
+            ],
+          },
+          {
+            id: "sunflower",
+            name: "Sunflower Crisps",
+            category: "Snacks",
+            price: 35,
+            stock: 20,
+            unit: "packs",
+            status: "ok",
+            units: [
+              { label: "Single pack", price: 35, stockStep: 1 },
+              { label: "Box (10 packs)", price: 320, stockStep: 10 },
+            ],
+          },
+        ];
+
+        let customers = [
+          {
+            id: "c1",
+            name: "Abebe Kebede",
+            phone: "+251 91 234 5678",
+            balance: 1250,
+          },
+          {
+            id: "c2",
+            name: "Tigist Haile",
+            phone: "+251 92 881 4410",
+            balance: 480,
+          },
+          {
+            id: "c3",
+            name: "Mekonnen Tadesse",
+            phone: "+251 91 109 3321",
+            balance: 0,
+          },
+        ];
+
+        let cart = [
+          {
+            productId: "ambo",
+            name: "Ambo Water 1L",
+            unitLabel: "Bottle (1L)",
+            unitPrice: 45,
+            qty: 2,
+            stockStep: 1,
+          },
+          {
+            productId: "sugar",
+            name: "Sugar",
+            unitLabel: "1 kg",
+            unitPrice: 95,
+            qty: 1,
+            stockStep: 1,
+          },
+        ];
+
+        let selectedProduct = null;
+        let selectedUnitIndex = 0;
+        let paymentMethod = "cash";
+        let selectedCustomerId = null;
+
+        function formatETB(num) {
+          return (
+            "ETB " +
+            Number(num).toLocaleString("en-US", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })
+          );
+        }
+
+        // Render Category Chips
+        const chipsContainer = document.getElementById("category-chips");
+        function renderCategories() {
+          chipsContainer.innerHTML = "";
+          categories.forEach(function (cat) {
+            const isActive = cat === activeCategory;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.role = "tab";
+            btn.setAttribute("aria-selected", String(isActive));
+            btn.textContent = cat;
+            btn.className = isActive
+              ? "px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0"
+              : "px-gutter-md py-1.5 rounded-full bg-light-surface-container-high border border-light-outline-variant text-light-on-surface-variant font-label text-label-md shrink-0 hover:border-light-primary";
+            btn.addEventListener("click", function () {
+              activeCategory = cat;
+              renderCategories();
+              renderProducts();
+            });
+            chipsContainer.appendChild(btn);
+          });
+        }
+
+        // Render Alphabetical Product Rows
+        const productListEl = document.getElementById("product-list");
+        const productCountEl = document.getElementById("product-count");
+        const emptySearchEl = document.getElementById("empty-search-state");
+
+        function renderProducts() {
+          const filtered = products
+            .filter(function (p) {
+              const matchCat =
+                activeCategory === "All" || p.category === activeCategory;
+              const matchQuery =
+                !searchQuery ||
+                p.name.toLowerCase().includes(searchQuery.toLowerCase());
+              return matchCat && matchQuery;
+            })
+            .sort(function (a, b) {
+              return a.name.localeCompare(b.name);
+            });
+
+          productCountEl.textContent =
+            filtered.length + (filtered.length === 1 ? " item" : " items");
+          productListEl.innerHTML = "";
+
+          if (filtered.length === 0) {
+            productListEl.hidden = true;
+            emptySearchEl.hidden = false;
+            return;
+          }
+          productListEl.hidden = false;
+          emptySearchEl.hidden = true;
+
+          filtered.forEach(function (p) {
+            const isBlocked =
+              p.status === "out" || p.status === "expired" || p.stock <= 0;
+            const row = document.createElement("div");
+            row.className =
+              "p-gutter-md flex items-center justify-between gap-gutter-sm " +
+              (isBlocked
+                ? "bg-light-surface-container-low"
+                : "hover:bg-light-surface-container-low cursor-pointer");
+
+            let stockBadge =
+              '<span class="font-body text-label-sm text-light-on-surface-variant tabular-nums">' +
+              p.stock +
+              " " +
+              p.unit +
+              "</span>";
+            if (p.status === "low") {
+              stockBadge =
+                '<span class="px-gutter-sm py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm tabular-nums">Low · ' +
+                p.stock +
+                " " +
+                p.unit +
+                "</span>";
+            } else if (p.status === "out" || p.stock <= 0) {
+              stockBadge =
+                '<span class="px-gutter-sm py-0.5 rounded-full bg-error/10 text-error font-label text-label-sm">Out of stock</span>';
+            } else if (p.status === "expired") {
+              stockBadge =
+                '<span class="px-gutter-sm py-0.5 rounded-full bg-error/10 text-error font-label text-label-sm">Expired</span>';
+            }
+
+            row.innerHTML =
+              '<div class="min-w-0 flex flex-col gap-gutter-xs">' +
+              '<p class="font-title text-title-md ' +
+              (isBlocked
+                ? "text-light-on-surface-variant"
+                : "text-light-on-surface") +
+              ' truncate">' +
+              p.name +
+              "</p>" +
+              '<div class="flex items-center gap-gutter-sm flex-wrap">' +
+              '<span class="font-label text-label-md text-light-primary tabular-nums">' +
+              formatETB(p.price) +
+              "</span>" +
+              stockBadge +
+              "</div>" +
+              "</div>" +
+              '<button type="button" ' +
+              (isBlocked ? 'disabled aria-disabled="true"' : "") +
+              ' aria-label="Add ' +
+              p.name +
+              '" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 ' +
+              (isBlocked
+                ? "bg-light-surface-container text-light-on-surface-variant cursor-not-allowed"
+                : "bg-light-primary-container text-light-primary hover:bg-light-primary hover:text-light-on-primary transition-colors") +
+              '">' +
+              '<span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">' +
+              (isBlocked ? "block" : "add") +
+              "</span>" +
+              "</button>";
+
+            if (!isBlocked) {
+              row.addEventListener("click", function () {
+                openUnitSheet(p);
+              });
+            }
+            productListEl.appendChild(row);
+          });
+        }
+
+        // Search Input
+        const searchInput = document.getElementById("product-search");
+        const clearSearchBtn = document.getElementById("clear-search-btn");
+        searchInput.addEventListener("input", function (e) {
+          searchQuery = e.target.value;
+          clearSearchBtn.hidden = !searchQuery;
+          renderProducts();
+        });
+        clearSearchBtn.addEventListener("click", function () {
+          searchInput.value = "";
+          searchQuery = "";
+          clearSearchBtn.hidden = true;
+          renderProducts();
+        });
+
+        // Unit Selection Bottom Sheet
+        const unitBackdrop = document.getElementById("unit-sheet-backdrop");
+        const sheetName = document.getElementById("sheet-product-name");
+        const sheetStock = document.getElementById("sheet-stock-info");
+        const sheetUnits = document.getElementById("sheet-unit-options");
+        const sheetQtyInput = document.getElementById("sheet-qty-input");
+        const sheetSubtotal = document.getElementById("sheet-subtotal");
+
+        function updateSheetSubtotal() {
+          if (!selectedProduct) return;
+          const unit = selectedProduct.units[selectedUnitIndex];
+          const qty = Math.max(1, parseInt(sheetQtyInput.value || "1", 10));
+          sheetSubtotal.textContent = formatETB(unit.price * qty);
+        }
+
+        function renderSheetUnits() {
+          sheetUnits.innerHTML = "";
+          selectedProduct.units.forEach(function (u, idx) {
+            const active = idx === selectedUnitIndex;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = active
+              ? "p-gutter-sm rounded-lg border-2 border-light-primary bg-light-primary-container text-left"
+              : "p-gutter-sm rounded-lg border border-light-outline-variant bg-light-surface-container-high text-left";
+            btn.innerHTML =
+              '<p class="font-label text-label-md text-light-on-surface">' +
+              u.label +
+              "</p>" +
+              '<p class="font-title text-label-lg text-light-primary tabular-nums">' +
+              formatETB(u.price) +
+              "</p>";
+            btn.addEventListener("click", function () {
+              selectedUnitIndex = idx;
+              renderSheetUnits();
+              updateSheetSubtotal();
+            });
+            sheetUnits.appendChild(btn);
+          });
+        }
+
+        function openUnitSheet(product) {
+          selectedProduct = product;
+          selectedUnitIndex = 0;
+          sheetName.textContent = product.name;
+          sheetStock.textContent =
+            product.stock + " " + product.unit + " available";
+          sheetQtyInput.value = 1;
+          renderSheetUnits();
+          updateSheetSubtotal();
+          unitBackdrop.hidden = false;
+        }
+
+        document
+          .getElementById("close-unit-sheet")
+          .addEventListener("click", function () {
+            unitBackdrop.hidden = true;
+          });
+        document
+          .getElementById("sheet-qty-minus")
+          .addEventListener("click", function () {
+            sheetQtyInput.value = Math.max(
+              1,
+              parseInt(sheetQtyInput.value || "1", 10) - 1,
+            );
+            updateSheetSubtotal();
+          });
+        document
+          .getElementById("sheet-qty-plus")
+          .addEventListener("click", function () {
+            sheetQtyInput.value = parseInt(sheetQtyInput.value || "1", 10) + 1;
+            updateSheetSubtotal();
+          });
+        sheetQtyInput.addEventListener("input", updateSheetSubtotal);
+
+        document
+          .getElementById("sheet-add-btn")
+          .addEventListener("click", function () {
+            if (!selectedProduct) return;
+            const unit = selectedProduct.units[selectedUnitIndex];
+            const qty = Math.max(1, parseInt(sheetQtyInput.value || "1", 10));
+            const existing = cart.find(function (c) {
+              return (
+                c.productId === selectedProduct.id && c.unitLabel === unit.label
+              );
+            });
+            if (existing) {
+              existing.qty += qty;
+            } else {
+              cart.push({
+                productId: selectedProduct.id,
+                name: selectedProduct.name,
+                unitLabel: unit.label,
+                unitPrice: unit.price,
+                qty: qty,
+                stockStep: unit.stockStep,
+              });
+            }
+            unitBackdrop.hidden = true;
+            updateCartBar();
+          });
+
+        // Cart Bar & Cart Modal
+        function getCartSummary() {
+          return cart.reduce(
+            function (acc, item) {
+              acc.count += item.qty;
+              acc.total += item.unitPrice * item.qty;
+              return acc;
+            },
+            { count: 0, total: 0 },
+          );
+        }
+
+        function updateCartBar() {
+          const s = getCartSummary();
+          document.getElementById("cart-bar-count").textContent =
+            s.count + (s.count === 1 ? " item" : " items");
+          document.getElementById("cart-bar-total").textContent = formatETB(
+            s.total,
+          );
+          document.getElementById("fixed-cart-bar").hidden = s.count === 0;
+        }
+
+        const cartModal = document.getElementById("cart-modal");
+        const cartItemsList = document.getElementById("cart-items-list");
+
+        function renderCartModal() {
+          const s = getCartSummary();
+          document.getElementById("cart-header-count").textContent =
+            s.count + (s.count === 1 ? " item" : " items");
+          document.getElementById("cart-modal-total").textContent = formatETB(
+            s.total,
+          );
+          cartItemsList.innerHTML = "";
+
+          cart.forEach(function (item, idx) {
+            const card = document.createElement("div");
+            card.className =
+              "rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm";
+            card.innerHTML =
+              '<div class="flex items-start justify-between gap-gutter-sm">' +
+              "<div>" +
+              '<p class="font-title text-title-md text-light-on-surface">' +
+              item.name +
+              "</p>" +
+              '<p class="font-body text-label-sm text-light-on-surface-variant">' +
+              item.unitLabel +
+              " · " +
+              formatETB(item.unitPrice) +
+              "</p>" +
+              "</div>" +
+              '<button type="button" data-remove="' +
+              idx +
+              '" aria-label="Remove ' +
+              item.name +
+              '" class="text-error font-label text-label-sm">Remove</button>' +
+              "</div>" +
+              '<div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant">' +
+              '<div class="flex items-center gap-gutter-sm">' +
+              '<button type="button" data-dec="' +
+              idx +
+              '" aria-label="Decrease quantity" class="w-9 h-9 rounded-sm bg-light-surface-container flex items-center justify-center text-light-primary">-</button>' +
+              '<span class="font-title text-title-md tabular-nums w-6 text-center">' +
+              item.qty +
+              "</span>" +
+              '<button type="button" data-inc="' +
+              idx +
+              '" aria-label="Increase quantity" class="w-9 h-9 rounded-sm bg-light-primary-container flex items-center justify-center text-light-primary">+</button>' +
+              "</div>" +
+              '<p class="font-headline text-title-md text-light-primary tabular-nums">' +
+              formatETB(item.unitPrice * item.qty) +
+              "</p>" +
+              "</div>";
+            cartItemsList.appendChild(card);
+          });
+
+          cartItemsList.querySelectorAll("[data-inc]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              cart[parseInt(b.getAttribute("data-inc"), 10)].qty += 1;
+              renderCartModal();
+              updateCartBar();
+            });
+          });
+          cartItemsList.querySelectorAll("[data-dec]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              const i = parseInt(b.getAttribute("data-dec"), 10);
+              if (cart[i].qty > 1) {
+                cart[i].qty -= 1;
+              } else {
+                cart.splice(i, 1);
+              }
+              renderCartModal();
+              updateCartBar();
+            });
+          });
+          cartItemsList.querySelectorAll("[data-remove]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              cart.splice(parseInt(b.getAttribute("data-remove"), 10), 1);
+              renderCartModal();
+              updateCartBar();
+              if (cart.length === 0) cartModal.hidden = true;
+            });
+          });
+        }
+
+        document
+          .getElementById("open-cart-btn")
+          .addEventListener("click", function () {
+            renderCartModal();
+            cartModal.hidden = false;
+          });
+        document
+          .getElementById("close-cart-btn")
+          .addEventListener("click", function () {
+            cartModal.hidden = true;
+          });
+
+        // Checkout Flow
+        const checkoutModal = document.getElementById("checkout-modal");
+        const cashReceivedInput = document.getElementById(
+          "cash-received-input",
+        );
+        const cashChangeEl = document.getElementById("cash-change-due");
+        const checkoutErrorEl = document.getElementById("checkout-error");
+
+        function updateChangeDue() {
+          const due = getCartSummary().total;
+          const rec = parseFloat(cashReceivedInput.value || "0");
+          const change = Math.max(0, rec - due);
+          cashChangeEl.textContent = formatETB(change);
+        }
+
+        function renderCustomerList(filter) {
+          const listEl = document.getElementById("customer-list");
+          listEl.innerHTML = "";
+          customers
+            .filter(function (c) {
+              return (
+                !filter ||
+                c.name.toLowerCase().includes(filter.toLowerCase()) ||
+                c.phone.includes(filter)
+              );
+            })
+            .forEach(function (c) {
+              const active = c.id === selectedCustomerId;
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className =
+                "w-full p-gutter-md flex items-center justify-between text-left " +
+                (active
+                  ? "bg-light-primary-container"
+                  : "hover:bg-light-surface-container-low");
+              btn.innerHTML =
+                "<div>" +
+                '<p class="font-title text-label-lg text-light-on-surface">' +
+                c.name +
+                "</p>" +
+                '<p class="font-body text-label-sm text-light-on-surface-variant tabular-nums">' +
+                c.phone +
+                "</p>" +
+                "</div>" +
+                '<div class="text-right">' +
+                '<p class="font-label text-label-sm text-light-on-surface-variant">Balance</p>' +
+                '<p class="font-title text-label-md text-light-primary tabular-nums">' +
+                formatETB(c.balance) +
+                "</p>" +
+                "</div>";
+              btn.addEventListener("click", function () {
+                selectedCustomerId = c.id;
+                renderCustomerList(
+                  document.getElementById("customer-search").value,
+                );
+                checkoutErrorEl.hidden = true;
+              });
+              listEl.appendChild(btn);
+            });
+        }
+
+        document
+          .getElementById("proceed-checkout-btn")
+          .addEventListener("click", function () {
+            const total = getCartSummary().total;
+            document.getElementById("checkout-amount-due").textContent =
+              formatETB(total);
+            cashReceivedInput.value = Math.ceil(total / 50) * 50;
+            updateChangeDue();
+            renderCustomerList("");
+            cartModal.hidden = true;
+            checkoutModal.hidden = false;
+          });
+        document
+          .getElementById("back-to-cart-btn")
+          .addEventListener("click", function () {
+            checkoutModal.hidden = true;
+            cartModal.hidden = false;
+          });
+
+        cashReceivedInput.addEventListener("input", function () {
+          updateChangeDue();
+          checkoutErrorEl.hidden = true;
+        });
+        document.querySelectorAll(".cash-preset-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const val = btn.getAttribute("data-cash-preset");
+            cashReceivedInput.value =
+              val === "exact" ? getCartSummary().total : val;
+            updateChangeDue();
+          });
+        });
+
+        const payCashTab = document.getElementById("pay-cash-tab");
+        const payCreditTab = document.getElementById("pay-credit-tab");
+        const cashPanel = document.getElementById("cash-panel");
+        const creditPanel = document.getElementById("credit-panel");
+
+        payCashTab.addEventListener("click", function () {
+          paymentMethod = "cash";
+          cashPanel.hidden = false;
+          creditPanel.hidden = true;
+          payCashTab.className =
+            "h-14 rounded-lg border-2 border-light-primary bg-light-primary-container text-light-on-primary-container font-title text-title-md flex items-center justify-center gap-gutter-sm";
+          payCreditTab.className =
+            "h-14 rounded-lg border border-light-outline-variant bg-light-surface-container-high text-light-on-surface font-title text-title-md flex items-center justify-center gap-gutter-sm";
+          checkoutErrorEl.hidden = true;
+        });
+
+        payCreditTab.addEventListener("click", function () {
+          paymentMethod = "credit";
+          cashPanel.hidden = true;
+          creditPanel.hidden = false;
+          payCreditTab.className =
+            "h-14 rounded-lg border-2 border-light-primary bg-light-primary-container text-light-on-primary-container font-title text-title-md flex items-center justify-center gap-gutter-sm";
+          payCashTab.className =
+            "h-14 rounded-lg border border-light-outline-variant bg-light-surface-container-high text-light-on-surface font-title text-title-md flex items-center justify-center gap-gutter-sm";
+          checkoutErrorEl.hidden = true;
+        });
+
+        document
+          .getElementById("customer-search")
+          .addEventListener("input", function (e) {
+            renderCustomerList(e.target.value);
+          });
+        document
+          .getElementById("toggle-new-customer")
+          .addEventListener("click", function () {
+            const f = document.getElementById("new-customer-form");
+            f.hidden = !f.hidden;
+          });
+        document
+          .getElementById("save-new-cust-btn")
+          .addEventListener("click", function () {
+            const name = document.getElementById("new-cust-name").value.trim();
+            const phone = document
+              .getElementById("new-cust-phone")
+              .value.trim();
+            if (!name) return;
+            const newCust = {
+              id: "c" + Date.now(),
+              name: name,
+              phone: phone || "+251 91 000 0000",
+              balance: 0,
+            };
+            customers.unshift(newCust);
+            selectedCustomerId = newCust.id;
+            document.getElementById("new-customer-form").hidden = true;
+            renderCustomerList("");
+          });
+
+        // Complete Sale -> Success Confirmation
+        const successModal = document.getElementById("success-modal");
+        document
+          .getElementById("complete-sale-btn")
+          .addEventListener("click", function () {
+            const due = getCartSummary().total;
+            if (paymentMethod === "cash") {
+              const rec = parseFloat(cashReceivedInput.value || "0");
+              if (rec < due) {
+                checkoutErrorEl.textContent =
+                  "Amount received must be at least " + formatETB(due) + ".";
+                checkoutErrorEl.hidden = false;
+                return;
+              }
+              document.getElementById("success-method").textContent = "Cash";
+              document.getElementById("success-change-row").hidden = false;
+              document.getElementById("success-change").textContent = formatETB(
+                rec - due,
+              );
+            } else {
+              if (!selectedCustomerId) {
+                checkoutErrorEl.textContent =
+                  "Please select a customer for credit sales.";
+                checkoutErrorEl.hidden = false;
+                return;
+              }
+              const cust = customers.find(function (c) {
+                return c.id === selectedCustomerId;
+              });
+              cust.balance += due;
+              document.getElementById("success-method").textContent =
+                "Credit (" + cust.name + ")";
+              document.getElementById("success-change-row").hidden = true;
+            }
+
+            // Deduct local stock
+            cart.forEach(function (item) {
+              const prod = products.find(function (p) {
+                return p.id === item.productId;
+              });
+              if (prod) {
+                prod.stock = Math.max(
+                  0,
+                  prod.stock - item.qty * item.stockStep,
+                );
+                if (prod.stock === 0) prod.status = "out";
+              }
+            });
+
+            document.getElementById("success-total").textContent =
+              formatETB(due);
+            const syncBadge = document.getElementById("success-sync-badge");
+            if (syncMode === "offline" || syncMode === "waiting") {
+              syncMode = "waiting";
+              updateSyncUI();
+              syncBadge.textContent = "Waiting to sync";
+              syncBadge.className =
+                "px-gutter-sm py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm";
+            } else {
+              syncBadge.textContent = "Synced";
+              syncBadge.className =
+                "px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm";
+            }
+
+            checkoutModal.hidden = true;
+            successModal.hidden = false;
+          });
+
+        document
+          .getElementById("new-sale-btn")
+          .addEventListener("click", function () {
+            cart = [];
+            selectedCustomerId = null;
+            successModal.hidden = true;
+            updateCartBar();
+            renderProducts();
+          });
+
+        // Sync Mode Cycling
+        const syncBtn = document.getElementById("sync-status-btn");
+        const syncIcon = document.getElementById("sync-icon");
+        const syncLabel = document.getElementById("sync-label");
+        const offlineBanner = document.getElementById("offline-banner");
+
+        function updateSyncUI() {
+          if (syncMode === "synced") {
+            syncLabel.textContent = "Synced";
+            syncIcon.textContent = "check_circle";
+            syncIcon.className =
+              "material-symbols-outlined text-light-secondary-container";
+            offlineBanner.hidden = true;
+          } else if (syncMode === "offline") {
+            syncLabel.textContent = "Offline";
+            syncIcon.textContent = "cloud_off";
+            syncIcon.className = "material-symbols-outlined text-mango-orange";
+            offlineBanner.hidden = false;
+          } else {
+            syncLabel.textContent = "Waiting to sync";
+            syncIcon.textContent = "sync";
+            syncIcon.className = "material-symbols-outlined text-mango-orange";
+            offlineBanner.hidden = false;
+          }
+        }
+
+        syncBtn.addEventListener("click", function () {
+          if (syncMode === "synced") syncMode = "offline";
+          else if (syncMode === "offline") syncMode = "waiting";
+          else syncMode = "synced";
+          updateSyncUI();
+        });
+
+        renderCategories();
+        renderProducts();
+        updateCartBar();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1834 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Credit — Ohana</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script
+      id="tailwind-config"
+      data-stitch-original-src="7dc889c0ab05b9bf===../../tailwind.config.js"
+    >
+      /** @type {import('tailwindcss').Config} */
+      globalThis.tailwind = globalThis.tailwind || {};
+      globalThis.tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "forest-green": "#0B3D2E",
+              "emerald-bright": "#12A876",
+              "mango-orange": "#FF9F1C",
+              "mango-deep": "#F3950C",
+              "cream-bg": "#FBF9F3",
+              success: "#006C4A",
+              "on-success": "#FFFFFF",
+              error: "#BA1A1A",
+              "on-error": "#FFFFFF",
+              "light-primary": "#0B3D2E",
+              "light-on-primary": "#FFFFFF",
+              "light-primary-container": "#CAFCE5",
+              "light-on-primary-container": "#002116",
+              "light-secondary": "#12A876",
+              "light-on-secondary": "#002114",
+              "light-secondary-container": "#BEFFDC",
+              "light-on-secondary-container": "#002114",
+              "light-tertiary": "#FF9F1C",
+              "light-on-tertiary": "#2C1700",
+              "light-tertiary-container": "#FFDCBC",
+              "light-on-tertiary-container": "#2C1700",
+              "light-surface": "#FBF9F3",
+              "light-on-surface": "#1B1C19",
+              "light-surface-container-low": "#FEFCF6",
+              "light-surface-container": "#F2F1EB",
+              "light-surface-container-high": "#FFFFFF",
+              "light-on-surface-variant": "#414944",
+              "light-outline": "#717974",
+              "light-outline-variant": "#DCE4DF",
+              "dark-primary": "#A0D1BC",
+              "dark-on-primary": "#002116",
+              "dark-primary-container": "#214F3F",
+              "dark-on-primary-container": "#CAFCE5",
+              "dark-secondary": "#5DDDA6",
+              "dark-on-secondary": "#002114",
+              "dark-secondary-container": "#005237",
+              "dark-on-secondary-container": "#BEFFDC",
+              "dark-tertiary": "#FFB86B",
+              "dark-on-tertiary": "#2C1700",
+              "dark-tertiary-container": "#683D00",
+              "dark-on-tertiary-container": "#FFDCBC",
+              "dark-surface": "#161D1A",
+              "dark-on-surface": "#F2F1EB",
+              "dark-surface-container-low": "#1B1C19",
+              "dark-surface-container": "#2A322E",
+              "dark-surface-container-high": "#30312D",
+              "dark-on-surface-variant": "#C0C8C3",
+              "dark-outline": "#8A938D",
+              "dark-outline-variant": "#414944",
+            },
+            borderRadius: {
+              sm: "8px",
+              DEFAULT: "16px",
+              md: "20px",
+              lg: "24px",
+              xl: "28px",
+              full: "9999px",
+            },
+            spacing: {
+              "gutter-xs": "4px",
+              "gutter-sm": "8px",
+              "gutter-md": "16px",
+              "gutter-lg": "24px",
+              "gutter-xl": "32px",
+              section: "40px",
+              "page-margin": "20px",
+            },
+            fontFamily: {
+              display: ['"Poppins"', "sans-serif"],
+              headline: ['"Poppins"', "sans-serif"],
+              title: ['"Poppins"', "sans-serif"],
+              body: ['"Poppins"', "sans-serif"],
+              label: ['"Poppins"', "sans-serif"],
+            },
+            fontSize: {
+              "display-lg": [
+                "36px",
+                {
+                  lineHeight: "42px",
+                  letterSpacing: "-0.5px",
+                  fontWeight: "700",
+                },
+              ],
+              "display-lg-mobile": [
+                "28px",
+                {
+                  lineHeight: "34px",
+                  letterSpacing: "-0.3px",
+                  fontWeight: "700",
+                },
+              ],
+              "headline-lg": [
+                "26px",
+                {
+                  lineHeight: "32px",
+                  letterSpacing: "-0.2px",
+                  fontWeight: "700",
+                },
+              ],
+              "headline-md": [
+                "22px",
+                {
+                  lineHeight: "28px",
+                  letterSpacing: "-0.1px",
+                  fontWeight: "600",
+                },
+              ],
+              "title-lg": [
+                "18px",
+                { lineHeight: "24px", letterSpacing: "0px", fontWeight: "600" },
+              ],
+              "title-md": [
+                "16px",
+                { lineHeight: "22px", letterSpacing: "0px", fontWeight: "600" },
+              ],
+              "body-lg": [
+                "16px",
+                { lineHeight: "24px", letterSpacing: "0px", fontWeight: "500" },
+              ],
+              "body-md": [
+                "14px",
+                { lineHeight: "20px", letterSpacing: "0px", fontWeight: "400" },
+              ],
+              "label-lg": [
+                "15px",
+                {
+                  lineHeight: "20px",
+                  letterSpacing: "0.1px",
+                  fontWeight: "600",
+                },
+              ],
+              "label-md": [
+                "13px",
+                {
+                  lineHeight: "18px",
+                  letterSpacing: "0.1px",
+                  fontWeight: "500",
+                },
+              ],
+              "label-sm": [
+                "12px",
+                {
+                  lineHeight: "16px",
+                  letterSpacing: "0.2px",
+                  fontWeight: "600",
+                },
+              ],
+            },
+            transitionDuration: {
+              "state-change": "200ms",
+              "toggle-slide": "280ms",
+              "surface-enter": "320ms",
+              "hero-float": "3600ms",
+            },
+            transitionDelay: {
+              "state-change": "0ms",
+              "toggle-slide": "0ms",
+              "surface-enter": "0ms",
+              "hero-float": "0ms",
+            },
+            transitionTimingFunction: {
+              "state-change": "cubic-bezier(0.2, 0, 0, 1)",
+              "toggle-slide": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+              "surface-enter": "cubic-bezier(0.2, 0, 0, 1)",
+              "hero-float": "ease-in-out",
+            },
+          },
+        },
+      };
+      if (typeof module !== "undefined")
+        module.exports = globalThis.tailwind.config;
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
+      rel="stylesheet"
+    />
+    <style>
+      .material-symbols-outlined,
+      .material-symbols-rounded,
+      .material-symbols-sharp,
+      .material-icons {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        line-height: 1 !important;
+        box-sizing: content-box;
+        overflow: hidden;
+        white-space: nowrap;
+        direction: ltr;
+        vertical-align: middle;
+      }
+      [hidden] {
+        display: none !important;
+      }
+
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+
+      .card-surface-shadow {
+        box-shadow:
+          0 6px 20px -6px rgba(11, 61, 46, 0.08),
+          0 1px 4px rgba(11, 61, 46, 0.04);
+      }
+
+      .bottom-nav-shadow {
+        box-shadow: 0 -4px 18px -4px rgba(11, 61, 46, 0.08);
+      }
+
+      .sheet-shadow {
+        box-shadow: 0 -16px 40px -8px rgba(11, 61, 46, 0.24);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body
+    class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container"
+  >
+    <div
+      class="min-h-[884px] w-full max-w-md mx-auto bg-light-surface flex flex-col pb-28"
+      data-stitch-vh="min-h-[884px]===min-h-screen"
+    >
+      <!-- 1. CREDIT MAIN HEADER -->
+      <header class="bg-light-primary px-page-margin pt-gutter-md pb-gutter-lg">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="min-w-0 flex flex-col">
+            <h1
+              class="font-headline text-headline-md text-light-on-primary"
+              data-design-text-token="headline-md"
+            >
+              Credit
+            </h1>
+            <p
+              class="font-body text-label-sm text-light-primary-container truncate"
+              data-design-text-token="label-sm"
+            >
+              Abebe Mini Market
+            </p>
+          </div>
+
+          <!-- Compact Sync Status Pill (Tap to toggle Synced / Offline / Waiting to sync) -->
+          <button
+            type="button"
+            id="sync-status-btn"
+            aria-label="Synchronization status: Synced"
+            class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1.5 rounded-full bg-light-on-primary/10 border border-light-on-primary/20 text-light-on-primary hover:bg-light-on-primary/15 transition-colors duration-state-change shrink-0"
+          >
+            <span
+              id="sync-icon"
+              class="material-symbols-outlined text-light-secondary-container"
+              style="font-size: 15px; font-variation-settings: &#39;FILL&#39; 1;"
+              aria-hidden="true"
+              >check_circle</span
+            >
+            <span
+              id="sync-label"
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Synced</span
+            >
+          </button>
+        </div>
+      </header>
+
+      <!-- OFFLINE / WAITING TO SYNC NOTICE BANNER -->
+      <div
+        id="offline-banner"
+        hidden
+        class="mx-page-margin mt-gutter-sm rounded-lg bg-light-tertiary-container border border-mango-orange/40 px-gutter-md py-gutter-sm flex items-center gap-gutter-sm"
+      >
+        <span
+          id="offline-banner-icon"
+          class="material-symbols-outlined text-light-on-tertiary-container shrink-0"
+          style="font-size: 18px"
+          aria-hidden="true"
+          >cloud_off</span
+        >
+        <p
+          id="offline-banner-text"
+          class="font-body text-label-sm text-light-on-tertiary-container text-pretty"
+          data-design-text-token="label-sm"
+        >
+          Offline mode: recorded payments save on device and sync when
+          connection returns.
+        </p>
+      </div>
+
+      <!-- MAIN CONTENT -->
+      <main
+        class="px-page-margin pt-gutter-md flex-1 flex flex-col gap-gutter-md"
+      >
+        <!-- CREDIT SUMMARY CARD -->
+        <section
+          class="rounded-lg bg-gradient-to-br from-forest-green to-light-primary p-gutter-lg text-light-on-primary card-surface-shadow flex flex-col gap-gutter-xs"
+          aria-label="Credit summary"
+        >
+          <span
+            class="font-body text-label-sm text-light-primary-container"
+            data-design-text-token="label-sm"
+            >Outstanding balance</span
+          >
+          <p
+            id="summary-total-outstanding"
+            class="font-headline text-display-lg-mobile text-light-on-primary tabular-nums"
+            data-design-text-token="display-lg-mobile"
+          >
+            ETB 4,360.00
+          </p>
+          <div
+            class="flex items-center justify-between pt-gutter-xs border-t border-light-on-primary/15"
+          >
+            <span
+              id="summary-owing-count"
+              class="font-body text-label-md text-light-primary-container tabular-nums"
+              data-design-text-token="label-md"
+              >4 customers currently owe</span
+            >
+            <span
+              class="font-label text-label-sm text-mango-orange"
+              data-design-text-token="label-sm"
+              >Shared ledger</span
+            >
+          </div>
+        </section>
+
+        <!-- SEARCH & FILTERS + ADD CUSTOMER -->
+        <section
+          class="flex flex-col gap-gutter-sm"
+          aria-label="Search and filter customers"
+        >
+          <div
+            class="card-surface-shadow flex items-center h-12 rounded-lg bg-light-surface-container-high border border-light-outline-variant px-gutter-md gap-gutter-sm focus-within:border-light-secondary focus-within:ring-2 focus-within:ring-light-secondary/20"
+          >
+            <span
+              class="material-symbols-outlined text-light-on-surface-variant shrink-0"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >search</span
+            >
+            <input
+              id="customer-search"
+              type="search"
+              placeholder="Search by customer name or phone"
+              aria-label="Search by customer name or phone"
+              class="w-full bg-transparent border-0 p-0 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:ring-0 focus:outline-none"
+            />
+            <button
+              type="button"
+              id="clear-search-btn"
+              hidden
+              aria-label="Clear search"
+              class="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container shrink-0"
+            >
+              <span
+                class="material-symbols-outlined"
+                style="font-size: 18px"
+                aria-hidden="true"
+                >close</span
+              >
+            </button>
+          </div>
+
+          <div
+            id="filter-chips"
+            class="flex items-center gap-gutter-sm overflow-x-auto no-scrollbar py-0.5"
+            role="tablist"
+            aria-label="Customer balance filter"
+          >
+            <!-- Populated by script -->
+          </div>
+        </section>
+
+        <!-- CUSTOMER LIST -->
+        <section
+          class="flex flex-col gap-gutter-sm"
+          aria-label="Customer credit list"
+        >
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-baseline gap-gutter-sm">
+              <h2
+                class="font-title text-label-lg text-light-primary"
+                data-design-text-token="label-lg"
+              >
+                Customers
+              </h2>
+              <span
+                id="visible-count"
+                class="font-body text-label-sm text-light-on-surface-variant tabular-nums"
+                data-design-text-token="label-sm"
+                >5 customers</span
+              >
+            </div>
+
+            <button
+              type="button"
+              id="add-customer-btn"
+              class="h-10 px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-sm inline-flex items-center gap-gutter-xs shrink-0 hover:brightness-110 transition-all duration-state-change"
+            >
+              <span
+                class="material-symbols-outlined"
+                style="font-size: 17px"
+                aria-hidden="true"
+                >person_add</span
+              >
+              <span data-design-text-token="label-sm">Add Customer</span>
+            </button>
+          </div>
+
+          <div
+            id="customer-list"
+            class="card-surface-shadow rounded-lg bg-light-surface-container-high border border-light-outline-variant divide-y divide-light-outline-variant overflow-hidden"
+          >
+            <!-- Populated by script -->
+          </div>
+
+          <!-- Empty State: No Customers -->
+          <div
+            id="empty-no-customers"
+            hidden
+            class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-md card-surface-shadow"
+          >
+            <div
+              class="w-14 h-14 rounded-lg bg-light-primary-container flex items-center justify-center text-light-primary"
+            >
+              <span
+                class="material-symbols-outlined"
+                style="font-size: 30px"
+                aria-hidden="true"
+                >group_add</span
+              >
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h3
+                class="font-headline text-title-lg text-light-primary"
+                data-design-text-token="title-lg"
+              >
+                No customers yet
+              </h3>
+              <p
+                class="font-body text-body-md text-light-on-surface-variant text-pretty"
+                data-design-text-token="body-md"
+              >
+                Add regular shop customers to track credit sales and repayments.
+              </p>
+            </div>
+            <button
+              type="button"
+              id="empty-add-customer-btn"
+              class="h-12 px-gutter-lg rounded-lg bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center gap-gutter-xs"
+            >
+              <span
+                class="material-symbols-outlined"
+                style="font-size: 20px"
+                aria-hidden="true"
+                >person_add</span
+              >
+              <span data-design-text-token="label-lg">Add Customer</span>
+            </button>
+          </div>
+
+          <!-- Empty State: No Outstanding Debts -->
+          <div
+            id="empty-no-debts"
+            hidden
+            class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-sm card-surface-shadow"
+          >
+            <div
+              class="w-14 h-14 rounded-full bg-light-primary-container flex items-center justify-center text-light-primary"
+            >
+              <span
+                class="material-symbols-outlined"
+                style="font-size: 30px; font-variation-settings: &#39;FILL&#39; 1;"
+                aria-hidden="true"
+                >verified</span
+              >
+            </div>
+            <h3
+              class="font-headline text-title-lg text-light-primary"
+              data-design-text-token="title-lg"
+            >
+              No outstanding debts
+            </h3>
+            <p
+              class="font-body text-body-md text-light-on-surface-variant text-pretty"
+              data-design-text-token="body-md"
+            >
+              Every customer account is settled and up to date.
+            </p>
+          </div>
+
+          <!-- Empty Search Match -->
+          <div
+            id="empty-search"
+            hidden
+            class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-lg text-center flex flex-col items-center gap-gutter-xs"
+          >
+            <span
+              class="material-symbols-outlined text-light-on-surface-variant"
+              style="font-size: 28px"
+              aria-hidden="true"
+              >search_off</span
+            >
+            <p
+              class="font-title text-title-md text-light-on-surface"
+              data-design-text-token="title-md"
+            >
+              No matching customer
+            </p>
+            <p
+              class="font-body text-label-sm text-light-on-surface-variant"
+              data-design-text-token="label-sm"
+            >
+              Check the name or +251 phone number.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <!-- FIXED BOTTOM NAVIGATION (Credit Active) -->
+      <nav
+        class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-light-surface border-t border-light-outline-variant bottom-nav-shadow px-gutter-sm py-gutter-sm"
+        aria-label="Primary navigation"
+      >
+        <div class="grid grid-cols-5 items-center">
+          <a
+            href="../ohana-home-pro/OhanaHomePro.html"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >home</span
+            >
+            <span
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Home</span
+            >
+          </a>
+
+          <a
+            href="../ohana-sell/OhanaSell.html"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >shopping_cart</span
+            >
+            <span
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Sell</span
+            >
+          </a>
+
+          <a
+            href="../ohana-products/OhanaProducts.html"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >inventory_2</span
+            >
+            <span
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Products</span
+            >
+          </a>
+
+          <a
+            href="#credit"
+            aria-current="page"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-primary"
+          >
+            <div
+              class="px-gutter-sm py-0.5 rounded-full bg-light-primary-container flex items-center justify-center"
+            >
+              <span
+                class="material-symbols-outlined"
+                style="font-size: 20px; font-variation-settings: &#39;FILL&#39; 1;"
+                aria-hidden="true"
+                >account_balance_wallet</span
+              >
+            </div>
+            <span
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Credit</span
+            >
+          </a>
+
+          <a
+            href="#reports"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >bar_chart</span
+            >
+            <span
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Reports</span
+            >
+          </a>
+        </div>
+      </nav>
+    </div>
+
+    <!-- 2. CUSTOMER DETAILS VIEW (Full-Height Panel) -->
+    <div
+      id="details-view"
+      hidden
+      class="fixed inset-0 z-40 bg-light-surface overflow-y-auto"
+    >
+      <div
+        class="min-h-[884px] w-full max-w-md mx-auto bg-light-surface flex flex-col"
+        data-stitch-vh="min-h-[884px]===min-h-screen"
+      >
+        <header
+          class="bg-light-primary px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm sticky top-0 z-10"
+        >
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <button
+              type="button"
+              id="details-back-btn"
+              aria-label="Back to credit list"
+              class="w-10 h-10 rounded-full bg-light-on-primary/10 text-light-on-primary flex items-center justify-center shrink-0 hover:bg-light-on-primary/20"
+            >
+              <span
+                class="material-symbols-outlined"
+                style="font-size: 20px"
+                aria-hidden="true"
+                >arrow_back</span
+              >
+            </button>
+            <div class="min-w-0">
+              <h2
+                id="det-name"
+                class="font-headline text-title-lg text-light-on-primary truncate"
+                data-design-text-token="title-lg"
+              >
+                Hana Bekele
+              </h2>
+              <p
+                id="det-phone"
+                class="font-body text-label-sm text-light-primary-container tabular-nums"
+                data-design-text-token="label-sm"
+              >
+                +251 91 452 8890
+              </p>
+            </div>
+          </div>
+          <a
+            id="det-call-btn"
+            href="tel:+251914528890"
+            class="h-10 px-gutter-md rounded-full bg-light-on-primary/15 text-light-on-primary font-label text-label-sm inline-flex items-center gap-gutter-xs shrink-0 hover:bg-light-on-primary/25"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 17px"
+              aria-hidden="true"
+              >call</span
+            >
+            <span data-design-text-token="label-sm">Call</span>
+          </a>
+        </header>
+
+        <div
+          class="p-page-margin flex-1 flex flex-col gap-gutter-md pb-gutter-xl"
+        >
+          <!-- Balance & Record Payment Card -->
+          <section
+            class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-lg card-surface-shadow flex flex-col gap-gutter-md"
+          >
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <span
+                  class="font-body text-label-sm text-light-on-surface-variant"
+                  data-design-text-token="label-sm"
+                  >Current outstanding balance</span
+                >
+                <p
+                  id="det-balance"
+                  class="font-headline text-display-lg-mobile text-light-primary tabular-nums"
+                  data-design-text-token="display-lg-mobile"
+                >
+                  ETB 1,850.00
+                </p>
+              </div>
+              <span
+                id="det-status-badge"
+                class="px-gutter-sm py-1 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm shrink-0"
+                data-design-text-token="label-sm"
+                >Overdue</span
+              >
+            </div>
+
+            <button
+              type="button"
+              id="open-payment-sheet-btn"
+              class="w-full h-14 rounded-lg bg-light-primary text-light-on-primary font-title text-title-md flex items-center justify-center gap-gutter-sm hover:brightness-110 transition-all duration-state-change disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span
+                class="material-symbols-outlined text-mango-orange"
+                style="font-size: 20px"
+                aria-hidden="true"
+                >payments</span
+              >
+              <span data-design-text-token="title-md">Record Payment</span>
+            </button>
+          </section>
+
+          <!-- Chronological Transaction History -->
+          <section class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <h3
+                class="font-title text-label-lg text-light-primary"
+                data-design-text-token="label-lg"
+              >
+                Transaction History
+              </h3>
+              <span
+                id="det-tx-count"
+                class="font-body text-label-sm text-light-on-surface-variant tabular-nums"
+                data-design-text-token="label-sm"
+                >4 entries</span
+              >
+            </div>
+
+            <div id="det-history-list" class="flex flex-col gap-gutter-sm">
+              <!-- Populated chronologically by script -->
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. RECORD PAYMENT BOTTOM SHEET -->
+    <div
+      id="payment-sheet"
+      hidden
+      class="fixed inset-0 z-50 flex items-end justify-center bg-light-on-surface/50"
+    >
+      <div
+        class="w-full max-w-md rounded-t-xl bg-light-surface p-page-margin pb-gutter-xl sheet-shadow flex flex-col gap-gutter-md"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pay-sheet-title"
+      >
+        <div
+          class="w-10 h-1 rounded-full bg-light-outline-variant mx-auto"
+        ></div>
+
+        <!-- Sheet Form State -->
+        <div id="pay-form-state" class="flex flex-col gap-gutter-md">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div>
+              <h3
+                id="pay-sheet-title"
+                class="font-headline text-title-lg text-light-primary"
+                data-design-text-token="title-lg"
+              >
+                Record Payment
+              </h3>
+              <p
+                id="pay-sheet-customer"
+                class="font-body text-label-md text-light-on-surface-variant"
+                data-design-text-token="label-md"
+              >
+                Hana Bekele · Owes ETB 1,850.00
+              </p>
+            </div>
+            <button
+              type="button"
+              id="close-pay-sheet-btn"
+              aria-label="Close payment sheet"
+              class="w-9 h-9 rounded-full bg-light-surface-container flex items-center justify-center text-light-on-surface-variant"
+            >
+              <span
+                class="material-symbols-outlined"
+                style="font-size: 18px"
+                aria-hidden="true"
+                >close</span
+              >
+            </button>
+          </div>
+
+          <!-- Payment Options: Pay full / Partial payment -->
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button
+              type="button"
+              id="opt-pay-full"
+              class="h-12 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md border border-light-primary"
+            >
+              Pay full
+            </button>
+            <button
+              type="button"
+              id="opt-pay-partial"
+              class="h-12 rounded-lg bg-light-surface-container-high text-light-on-surface font-label text-label-md border border-light-outline-variant"
+            >
+              Partial payment
+            </button>
+          </div>
+
+          <!-- Partial Amount Input -->
+          <div
+            id="partial-amount-wrap"
+            hidden
+            class="flex flex-col gap-gutter-xs"
+          >
+            <label
+              for="pay-amount-input"
+              class="font-label text-label-md text-light-on-surface"
+              data-design-text-token="label-md"
+              >Payment Amount (ETB)</label
+            >
+            <input
+              id="pay-amount-input"
+              type="number"
+              inputmode="decimal"
+              min="1"
+              step="0.01"
+              placeholder="0.00"
+              class="w-full h-12 rounded-lg bg-light-surface-container-high border border-light-outline-variant px-gutter-md font-headline text-title-md text-light-on-surface tabular-nums focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+            />
+            <p
+              id="pay-error"
+              hidden
+              class="font-body text-label-sm text-error"
+              data-design-text-token="label-sm"
+            >
+              Enter a valid amount up to the outstanding balance.
+            </p>
+          </div>
+
+          <!-- Calculated Remaining Balance Preview -->
+          <div
+            class="rounded-lg bg-light-surface-container p-gutter-md flex items-center justify-between"
+          >
+            <span
+              class="font-body text-body-md text-light-on-surface-variant"
+              data-design-text-token="body-md"
+              >Remaining balance</span
+            >
+            <span
+              id="pay-remaining-preview"
+              class="font-headline text-title-lg text-light-primary tabular-nums"
+              data-design-text-token="title-lg"
+              >ETB 0.00</span
+            >
+          </div>
+
+          <!-- Confirm Step Prompt -->
+          <div
+            id="pay-confirm-box"
+            hidden
+            class="rounded-lg bg-light-tertiary-container border border-mango-orange/40 p-gutter-md flex flex-col gap-gutter-xs"
+          >
+            <p
+              id="pay-confirm-text"
+              class="font-label text-label-md text-light-on-tertiary-container text-pretty"
+              data-design-text-token="label-md"
+            >
+              Confirm recording ETB 1,850.00 payment from Hana Bekele?
+            </p>
+          </div>
+
+          <button
+            type="button"
+            id="confirm-payment-btn"
+            class="w-full h-14 rounded-lg bg-light-primary text-light-on-primary font-title text-title-md hover:brightness-110 transition-all duration-state-change"
+          >
+            Confirm Payment
+          </button>
+        </div>
+
+        <!-- 4. PAYMENT SUCCESS STATE -->
+        <div
+          id="pay-success-state"
+          hidden
+          class="flex flex-col items-center text-center gap-gutter-md py-gutter-sm"
+        >
+          <div
+            class="w-16 h-16 rounded-full bg-light-primary-container flex items-center justify-center text-light-primary"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 38px; font-variation-settings: &#39;FILL&#39; 1;"
+              aria-hidden="true"
+              >check_circle</span
+            >
+          </div>
+          <h3
+            class="font-headline text-headline-md text-light-primary"
+            data-design-text-token="headline-md"
+          >
+            Payment recorded successfully
+          </h3>
+
+          <div
+            class="w-full rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm text-left"
+          >
+            <div class="flex items-center justify-between">
+              <span
+                class="font-body text-body-md text-light-on-surface-variant"
+                data-design-text-token="body-md"
+                >Amount received</span
+              >
+              <span
+                id="succ-amount"
+                class="font-headline text-title-md text-light-primary tabular-nums"
+                data-design-text-token="title-md"
+                >ETB 1,850.00</span
+              >
+            </div>
+            <div class="flex items-center justify-between">
+              <span
+                class="font-body text-body-md text-light-on-surface-variant"
+                data-design-text-token="body-md"
+                >Remaining balance</span
+              >
+              <span
+                id="succ-remaining"
+                class="font-headline text-title-md text-light-on-surface tabular-nums"
+                data-design-text-token="title-md"
+                >ETB 0.00</span
+              >
+            </div>
+            <div
+              class="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant"
+            >
+              <span
+                class="font-body text-label-md text-light-on-surface-variant"
+                data-design-text-token="label-md"
+                >Sync status</span
+              >
+              <span
+                id="succ-sync-badge"
+                class="px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm"
+                data-design-text-token="label-sm"
+                >Synced</span
+              >
+            </div>
+          </div>
+
+          <button
+            type="button"
+            id="pay-done-btn"
+            class="w-full h-14 rounded-lg bg-light-primary text-light-on-primary font-title text-title-md"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. ADD CUSTOMER MODAL -->
+    <div
+      id="add-customer-modal"
+      hidden
+      class="fixed inset-0 z-50 flex items-end justify-center bg-light-on-surface/50"
+    >
+      <div
+        class="w-full max-w-md rounded-t-xl bg-light-surface p-page-margin pb-gutter-xl sheet-shadow flex flex-col gap-gutter-md"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-cust-title"
+      >
+        <div
+          class="w-10 h-1 rounded-full bg-light-outline-variant mx-auto"
+        ></div>
+        <div class="flex items-center justify-between">
+          <h3
+            id="add-cust-title"
+            class="font-headline text-title-lg text-light-primary"
+            data-design-text-token="title-lg"
+          >
+            Add Customer
+          </h3>
+          <button
+            type="button"
+            id="close-add-cust-btn"
+            aria-label="Close add customer"
+            class="w-9 h-9 rounded-full bg-light-surface-container flex items-center justify-center text-light-on-surface-variant"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 18px"
+              aria-hidden="true"
+              >close</span
+            >
+          </button>
+        </div>
+
+        <form
+          id="add-customer-form"
+          novalidate
+          class="flex flex-col gap-gutter-sm"
+        >
+          <div class="flex flex-col gap-gutter-xs">
+            <label
+              for="new-cust-name"
+              class="font-label text-label-md text-light-on-surface"
+              data-design-text-token="label-md"
+              >Full Name</label
+            >
+            <input
+              id="new-cust-name"
+              type="text"
+              placeholder="e.g. Tigist Haile"
+              class="w-full h-12 rounded-lg bg-light-surface-container-high border border-light-outline-variant px-gutter-md font-body text-body-md text-light-on-surface focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+            />
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label
+              for="new-cust-phone"
+              class="font-label text-label-md text-light-on-surface"
+              data-design-text-token="label-md"
+              >Phone Number</label
+            >
+            <input
+              id="new-cust-phone"
+              type="tel"
+              placeholder="+251 91 000 0000"
+              class="w-full h-12 rounded-lg bg-light-surface-container-high border border-light-outline-variant px-gutter-md font-body text-body-md text-light-on-surface tabular-nums focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+            />
+          </div>
+          <p
+            id="add-cust-error"
+            hidden
+            class="font-body text-label-sm text-error"
+            data-design-text-token="label-sm"
+          >
+            Enter both customer name and phone number.
+          </p>
+          <button
+            type="submit"
+            class="w-full h-14 rounded-lg bg-light-primary text-light-on-primary font-title text-title-md mt-gutter-xs"
+          >
+            Save Customer
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const filters = ["All", "Owing", "Paid off"];
+        let activeFilter = "All";
+        let searchQuery = "";
+        let syncMode = "synced"; // synced | offline | waiting
+        const currentUser = "Dawit";
+
+        let customers = [
+          {
+            id: "c1",
+            name: "Hana Bekele",
+            phone: "+251 91 452 8890",
+            balance: 1850,
+            lastPaymentDate: "18 Nov 2026",
+            overdueTag: "Overdue",
+            history: [
+              {
+                id: "t104",
+                type: "sale",
+                date: "05 Dec 2026 · 4:20 PM",
+                items: "Sugar 5 kg, Sunflower Oil 2L",
+                amount: 1120,
+                recordedBy: "Selam",
+                pendingSync: false,
+              },
+              {
+                id: "t103",
+                type: "payment",
+                date: "18 Nov 2026 · 11:10 AM",
+                items: "",
+                amount: 500,
+                recordedBy: "Dawit",
+                pendingSync: false,
+              },
+              {
+                id: "t102",
+                type: "sale",
+                date: "10 Nov 2026 · 9:45 AM",
+                items: "Macaroni 500g × 6, Fresh Milk 1L × 3",
+                amount: 870,
+                recordedBy: "Dawit",
+                pendingSync: false,
+              },
+              {
+                id: "t101",
+                type: "sale",
+                date: "02 Nov 2026 · 6:05 PM",
+                items: "Ambo Water 1L × 8",
+                amount: 360,
+                recordedBy: "Selam",
+                pendingSync: false,
+              },
+            ],
+          },
+          {
+            id: "c2",
+            name: "Abebe Kebede",
+            phone: "+251 91 234 5678",
+            balance: 1250,
+            lastPaymentDate: "14 Dec 2026",
+            overdueTag: "",
+            history: [
+              {
+                id: "t203",
+                type: "sale",
+                date: "21 Dec 2026 · 10:30 AM",
+                items: "Ambo Water 1L × 6, Sugar 3 kg",
+                amount: 555,
+                recordedBy: "Dawit",
+                pendingSync: false,
+              },
+              {
+                id: "t202",
+                type: "payment",
+                date: "14 Dec 2026 · 3:15 PM",
+                items: "",
+                amount: 400,
+                recordedBy: "Selam",
+                pendingSync: false,
+              },
+              {
+                id: "t201",
+                type: "sale",
+                date: "10 Dec 2026 · 1:05 PM",
+                items: "Omo Detergent 500g × 4, Macaroni 500g × 6",
+                amount: 1095,
+                recordedBy: "Dawit",
+                pendingSync: false,
+              },
+            ],
+          },
+          {
+            id: "c3",
+            name: "Dawit Tesfaye",
+            phone: "+251 92 710 3345",
+            balance: 780,
+            lastPaymentDate: "02 Nov 2026",
+            overdueTag: "Old debt",
+            history: [
+              {
+                id: "t302",
+                type: "payment",
+                date: "02 Nov 2026 · 5:40 PM",
+                items: "",
+                amount: 300,
+                recordedBy: "Selam",
+                pendingSync: false,
+              },
+              {
+                id: "t301",
+                type: "sale",
+                date: "24 Oct 2026 · 11:20 AM",
+                items: "Cooking Oil 3L, Sugar 4 kg",
+                amount: 1080,
+                recordedBy: "Dawit",
+                pendingSync: false,
+              },
+            ],
+          },
+          {
+            id: "c4",
+            name: "Meron Alemu",
+            phone: "+251 91 881 4410",
+            balance: 480,
+            lastPaymentDate: "19 Dec 2026",
+            overdueTag: "",
+            history: [
+              {
+                id: "t402",
+                type: "sale",
+                date: "20 Dec 2026 · 8:50 AM",
+                items: "Fresh Milk 1L × 4",
+                amount: 480,
+                recordedBy: "Selam",
+                pendingSync: false,
+              },
+              {
+                id: "t401",
+                type: "payment",
+                date: "19 Dec 2026 · 6:10 PM",
+                items: "",
+                amount: 650,
+                recordedBy: "Dawit",
+                pendingSync: false,
+              },
+            ],
+          },
+          {
+            id: "c5",
+            name: "Mekonnen Tadesse",
+            phone: "+251 91 109 3321",
+            balance: 0,
+            lastPaymentDate: "21 Dec 2026",
+            overdueTag: "",
+            history: [
+              {
+                id: "t502",
+                type: "payment",
+                date: "21 Dec 2026 · 2:00 PM",
+                items: "",
+                amount: 420,
+                recordedBy: "Dawit",
+                pendingSync: false,
+              },
+              {
+                id: "t501",
+                type: "sale",
+                date: "18 Dec 2026 · 12:15 PM",
+                items: "Coca-Cola 500ml × 4, Sunflower Crisps × 6",
+                amount: 420,
+                recordedBy: "Selam",
+                pendingSync: false,
+              },
+            ],
+          },
+        ];
+
+        let activeCustomerId = null;
+        let payMode = "full"; // full | partial
+        let awaitingConfirmation = false;
+
+        function formatETB(num) {
+          return (
+            "ETB " +
+            Number(num).toLocaleString("en-US", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })
+          );
+        }
+
+        // Sync Indicator
+        const syncBtn = document.getElementById("sync-status-btn");
+        const syncIcon = document.getElementById("sync-icon");
+        const syncLabel = document.getElementById("sync-label");
+        const offlineBanner = document.getElementById("offline-banner");
+        const offlineBannerIcon = document.getElementById(
+          "offline-banner-icon",
+        );
+        const offlineBannerText = document.getElementById(
+          "offline-banner-text",
+        );
+
+        function renderSyncState() {
+          if (syncMode === "synced") {
+            syncIcon.textContent = "check_circle";
+            syncIcon.className =
+              "material-symbols-outlined text-light-secondary-container";
+            syncLabel.textContent = "Synced";
+            syncBtn.setAttribute(
+              "aria-label",
+              "Synchronization status: Synced",
+            );
+            offlineBanner.hidden = true;
+          } else if (syncMode === "offline") {
+            syncIcon.textContent = "cloud_off";
+            syncIcon.className = "material-symbols-outlined text-mango-orange";
+            syncLabel.textContent = "Offline";
+            syncBtn.setAttribute(
+              "aria-label",
+              "Synchronization status: Offline",
+            );
+            offlineBannerIcon.textContent = "cloud_off";
+            offlineBannerText.textContent =
+              "Offline mode: recorded payments save on device and sync when connection returns.";
+            offlineBanner.hidden = false;
+          } else {
+            syncIcon.textContent = "sync";
+            syncIcon.className = "material-symbols-outlined text-mango-orange";
+            syncLabel.textContent = "Waiting to sync";
+            syncBtn.setAttribute(
+              "aria-label",
+              "Synchronization status: Waiting to sync",
+            );
+            offlineBannerIcon.textContent = "sync";
+            offlineBannerText.textContent =
+              "Local credit updates saved on device. Waiting for connection to sync.";
+            offlineBanner.hidden = false;
+          }
+        }
+
+        syncBtn.addEventListener("click", function () {
+          if (syncMode === "synced") syncMode = "offline";
+          else if (syncMode === "offline") syncMode = "waiting";
+          else {
+            syncMode = "synced";
+            customers.forEach(function (c) {
+              c.history.forEach(function (h) {
+                h.pendingSync = false;
+              });
+            });
+          }
+          renderSyncState();
+          if (
+            activeCustomerId &&
+            !document.getElementById("details-view").hidden
+          ) {
+            openCustomerDetails(activeCustomerId);
+          }
+        });
+
+        // Summary & Filter Chips
+        function renderSummary() {
+          const total = customers.reduce(function (sum, c) {
+            return sum + c.balance;
+          }, 0);
+          const owingCount = customers.filter(function (c) {
+            return c.balance > 0;
+          }).length;
+          document.getElementById("summary-total-outstanding").textContent =
+            formatETB(total);
+          document.getElementById("summary-owing-count").textContent =
+            owingCount +
+            (owingCount === 1
+              ? " customer currently owes"
+              : " customers currently owe");
+        }
+
+        const filterChipsEl = document.getElementById("filter-chips");
+        function renderFilters() {
+          filterChipsEl.innerHTML = "";
+          filters.forEach(function (f) {
+            const active = f === activeFilter;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.role = "tab";
+            btn.setAttribute("aria-selected", String(active));
+            btn.textContent = f;
+            btn.className = active
+              ? "px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0"
+              : "px-gutter-md py-1.5 rounded-full bg-light-surface-container-high border border-light-outline-variant text-light-on-surface-variant font-label text-label-md shrink-0 hover:border-light-primary";
+            btn.addEventListener("click", function () {
+              activeFilter = f;
+              renderFilters();
+              renderCustomers();
+            });
+            filterChipsEl.appendChild(btn);
+          });
+        }
+
+        // Customer List
+        const customerListEl = document.getElementById("customer-list");
+        const visibleCountEl = document.getElementById("visible-count");
+        const emptyNoCustomersEl =
+          document.getElementById("empty-no-customers");
+        const emptyNoDebtsEl = document.getElementById("empty-no-debts");
+        const emptySearchEl = document.getElementById("empty-search");
+
+        function renderCustomers() {
+          renderSummary();
+          customerListEl.innerHTML = "";
+
+          if (customers.length === 0) {
+            customerListEl.hidden = true;
+            emptyNoCustomersEl.hidden = false;
+            emptyNoDebtsEl.hidden = true;
+            emptySearchEl.hidden = true;
+            visibleCountEl.textContent = "0 customers";
+            return;
+          }
+          emptyNoCustomersEl.hidden = true;
+
+          const owingCustomers = customers.filter(function (c) {
+            return c.balance > 0;
+          });
+          if (
+            activeFilter === "Owing" &&
+            owingCustomers.length === 0 &&
+            !searchQuery
+          ) {
+            customerListEl.hidden = true;
+            emptyNoDebtsEl.hidden = false;
+            emptySearchEl.hidden = true;
+            visibleCountEl.textContent = "0 customers";
+            return;
+          }
+          emptyNoDebtsEl.hidden = true;
+
+          const filtered = customers.filter(function (c) {
+            const matchSearch =
+              !searchQuery ||
+              c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              c.phone.toLowerCase().includes(searchQuery.toLowerCase());
+            const matchFilter =
+              activeFilter === "All" ||
+              (activeFilter === "Owing" && c.balance > 0) ||
+              (activeFilter === "Paid off" && c.balance <= 0);
+            return matchSearch && matchFilter;
+          });
+
+          visibleCountEl.textContent =
+            filtered.length +
+            (filtered.length === 1 ? " customer" : " customers");
+
+          if (filtered.length === 0) {
+            customerListEl.hidden = true;
+            emptySearchEl.hidden = false;
+            return;
+          }
+          customerListEl.hidden = false;
+          emptySearchEl.hidden = true;
+
+          filtered.forEach(function (c) {
+            const isOwing = c.balance > 0;
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className =
+              "w-full text-left p-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container-low transition-colors duration-state-change";
+
+            let statusPill = "";
+            if (!isOwing) {
+              statusPill =
+                '<span class="px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Paid off</span>';
+            } else if (c.overdueTag) {
+              statusPill =
+                '<span class="px-gutter-sm py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">' +
+                c.overdueTag +
+                "</span>";
+            }
+
+            row.innerHTML =
+              '<div class="min-w-0 flex flex-col gap-gutter-xs flex-1">' +
+              '<div class="flex items-center gap-gutter-xs flex-wrap">' +
+              '<p class="font-title text-title-md text-light-on-surface truncate">' +
+              c.name +
+              "</p>" +
+              statusPill +
+              "</div>" +
+              '<p class="font-body text-label-sm text-light-on-surface-variant tabular-nums">' +
+              c.phone +
+              "</p>" +
+              '<p class="font-body text-label-sm text-light-on-surface-variant">Last payment: ' +
+              (c.lastPaymentDate || "None yet") +
+              "</p>" +
+              "</div>" +
+              '<div class="flex items-center gap-gutter-xs shrink-0">' +
+              '<span class="font-headline text-title-md tabular-nums ' +
+              (isOwing
+                ? "text-light-primary"
+                : "text-light-on-surface-variant") +
+              '">' +
+              formatETB(c.balance) +
+              "</span>" +
+              '<span class="material-symbols-outlined text-light-on-surface-variant" style="font-size: 20px;" aria-hidden="true">chevron_right</span>' +
+              "</div>";
+
+            row.addEventListener("click", function () {
+              openCustomerDetails(c.id);
+            });
+            customerListEl.appendChild(row);
+          });
+        }
+
+        // Search
+        const searchInput = document.getElementById("customer-search");
+        const clearSearchBtn = document.getElementById("clear-search-btn");
+        searchInput.addEventListener("input", function (e) {
+          searchQuery = e.target.value;
+          clearSearchBtn.hidden = !searchQuery;
+          renderCustomers();
+        });
+        clearSearchBtn.addEventListener("click", function () {
+          searchInput.value = "";
+          searchQuery = "";
+          clearSearchBtn.hidden = true;
+          renderCustomers();
+        });
+
+        // Customer Details View
+        const detailsView = document.getElementById("details-view");
+        function openCustomerDetails(customerId) {
+          const c = customers.find(function (item) {
+            return item.id === customerId;
+          });
+          if (!c) return;
+          activeCustomerId = c.id;
+
+          document.getElementById("det-name").textContent = c.name;
+          document.getElementById("det-phone").textContent = c.phone;
+          document.getElementById("det-call-btn").href =
+            "tel:" + c.phone.replace(/\s+/g, "");
+          document.getElementById("det-balance").textContent = formatETB(
+            c.balance,
+          );
+
+          const badgeEl = document.getElementById("det-status-badge");
+          if (c.balance <= 0) {
+            badgeEl.textContent = "Paid off";
+            badgeEl.className =
+              "px-gutter-sm py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm shrink-0";
+          } else if (c.overdueTag) {
+            badgeEl.textContent = c.overdueTag;
+            badgeEl.className =
+              "px-gutter-sm py-1 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm shrink-0";
+          } else {
+            badgeEl.textContent = "Active debt";
+            badgeEl.className =
+              "px-gutter-sm py-1 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm shrink-0";
+          }
+
+          document.getElementById("open-payment-sheet-btn").disabled =
+            c.balance <= 0;
+          document.getElementById("det-tx-count").textContent =
+            c.history.length + (c.history.length === 1 ? " entry" : " entries");
+
+          const historyList = document.getElementById("det-history-list");
+          historyList.innerHTML = "";
+
+          if (c.history.length === 0) {
+            historyList.innerHTML =
+              '<div class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-md text-center font-body text-label-md text-light-on-surface-variant">No transactions recorded yet.</div>';
+          } else {
+            c.history.forEach(function (tx) {
+              const isPayment = tx.type === "payment";
+              const card = document.createElement("div");
+              card.className =
+                "rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-md card-surface-shadow flex flex-col gap-gutter-xs";
+
+              const syncBadge = tx.pendingSync
+                ? '<span class="px-gutter-xs py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">Waiting to sync</span>'
+                : "";
+
+              card.innerHTML =
+                '<div class="flex items-start justify-between gap-gutter-sm">' +
+                '<div class="flex items-center gap-gutter-xs flex-wrap">' +
+                '<span class="px-gutter-sm py-0.5 rounded-full font-label text-label-sm ' +
+                (isPayment
+                  ? "bg-light-primary-container text-light-on-primary-container"
+                  : "bg-light-surface-container text-light-on-surface") +
+                '">' +
+                (isPayment ? "Payment" : "Credit Sale") +
+                "</span>" +
+                syncBadge +
+                "</div>" +
+                '<span class="font-headline text-title-md tabular-nums ' +
+                (isPayment ? "text-light-secondary" : "text-light-on-surface") +
+                '">' +
+                (isPayment ? "− " : "+ ") +
+                formatETB(tx.amount) +
+                "</span>" +
+                "</div>" +
+                (tx.items
+                  ? '<p class="font-body text-body-md text-light-on-surface">' +
+                    tx.items +
+                    "</p>"
+                  : "") +
+                '<div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">' +
+                '<span class="font-body text-label-sm text-light-on-surface-variant tabular-nums">' +
+                tx.date +
+                "</span>" +
+                '<span class="font-label text-label-sm text-light-on-surface-variant">By ' +
+                tx.recordedBy +
+                "</span>" +
+                "</div>";
+
+              historyList.appendChild(card);
+            });
+          }
+
+          detailsView.hidden = false;
+        }
+
+        document
+          .getElementById("details-back-btn")
+          .addEventListener("click", function () {
+            detailsView.hidden = true;
+          });
+
+        // Record Payment Bottom Sheet
+        const paymentSheet = document.getElementById("payment-sheet");
+        const payFormState = document.getElementById("pay-form-state");
+        const paySuccessState = document.getElementById("pay-success-state");
+        const optPayFull = document.getElementById("opt-pay-full");
+        const optPayPartial = document.getElementById("opt-pay-partial");
+        const partialWrap = document.getElementById("partial-amount-wrap");
+        const payAmountInput = document.getElementById("pay-amount-input");
+        const payError = document.getElementById("pay-error");
+        const payRemainingPreview = document.getElementById(
+          "pay-remaining-preview",
+        );
+        const payConfirmBox = document.getElementById("pay-confirm-box");
+        const payConfirmText = document.getElementById("pay-confirm-text");
+        const confirmPaymentBtn = document.getElementById(
+          "confirm-payment-btn",
+        );
+
+        function getCurrentPaymentAmount(customer) {
+          if (payMode === "full") return customer.balance;
+          return parseFloat(payAmountInput.value) || 0;
+        }
+
+        function updatePaymentPreview() {
+          const c = customers.find(function (item) {
+            return item.id === activeCustomerId;
+          });
+          if (!c) return;
+          const amt = getCurrentPaymentAmount(c);
+          const rem = Math.max(0, c.balance - amt);
+          payRemainingPreview.textContent = formatETB(rem);
+          payError.hidden = true;
+          awaitingConfirmation = false;
+          payConfirmBox.hidden = true;
+          confirmPaymentBtn.textContent = "Confirm Payment";
+        }
+
+        function setPayMode(mode) {
+          payMode = mode;
+          if (mode === "full") {
+            optPayFull.className =
+              "h-12 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md border border-light-primary";
+            optPayPartial.className =
+              "h-12 rounded-lg bg-light-surface-container-high text-light-on-surface font-label text-label-md border border-light-outline-variant";
+            partialWrap.hidden = true;
+          } else {
+            optPayFull.className =
+              "h-12 rounded-lg bg-light-surface-container-high text-light-on-surface font-label text-label-md border border-light-outline-variant";
+            optPayPartial.className =
+              "h-12 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md border border-light-primary";
+            partialWrap.hidden = false;
+            payAmountInput.value = "";
+            payAmountInput.focus();
+          }
+          updatePaymentPreview();
+        }
+
+        document
+          .getElementById("open-payment-sheet-btn")
+          .addEventListener("click", function () {
+            const c = customers.find(function (item) {
+              return item.id === activeCustomerId;
+            });
+            if (!c || c.balance <= 0) return;
+            document.getElementById("pay-sheet-customer").textContent =
+              c.name + " · Owes " + formatETB(c.balance);
+            payFormState.hidden = false;
+            paySuccessState.hidden = true;
+            setPayMode("full");
+            paymentSheet.hidden = false;
+          });
+
+        optPayFull.addEventListener("click", function () {
+          setPayMode("full");
+        });
+        optPayPartial.addEventListener("click", function () {
+          setPayMode("partial");
+        });
+        payAmountInput.addEventListener("input", updatePaymentPreview);
+
+        document
+          .getElementById("close-pay-sheet-btn")
+          .addEventListener("click", function () {
+            paymentSheet.hidden = true;
+          });
+
+        confirmPaymentBtn.addEventListener("click", function () {
+          const c = customers.find(function (item) {
+            return item.id === activeCustomerId;
+          });
+          if (!c) return;
+          const amt = getCurrentPaymentAmount(c);
+
+          if (!amt || amt <= 0 || amt > c.balance) {
+            payError.hidden = false;
+            return;
+          }
+
+          if (!awaitingConfirmation) {
+            awaitingConfirmation = true;
+            payConfirmText.textContent =
+              "Confirm recording " +
+              formatETB(amt) +
+              " payment from " +
+              c.name +
+              "?";
+            payConfirmBox.hidden = false;
+            confirmPaymentBtn.textContent = "Tap Again to Confirm";
+            return;
+          }
+
+          // Record Payment
+          c.balance = Math.max(0, Number((c.balance - amt).toFixed(2)));
+          c.lastPaymentDate = "23 Dec 2026";
+          if (c.balance === 0) c.overdueTag = "";
+
+          const isOffline = syncMode !== "synced";
+          c.history.unshift({
+            id: "t_" + Date.now(),
+            type: "payment",
+            date: "23 Dec 2026 · Just now",
+            items: "",
+            amount: amt,
+            recordedBy: currentUser,
+            pendingSync: isOffline,
+          });
+
+          if (isOffline) {
+            syncMode = "waiting";
+            renderSyncState();
+          }
+
+          document.getElementById("succ-amount").textContent = formatETB(amt);
+          document.getElementById("succ-remaining").textContent = formatETB(
+            c.balance,
+          );
+          const succSync = document.getElementById("succ-sync-badge");
+          if (isOffline) {
+            succSync.textContent = "Saved locally · Waiting to sync";
+            succSync.className =
+              "px-gutter-sm py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm";
+          } else {
+            succSync.textContent = "Synced";
+            succSync.className =
+              "px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm";
+          }
+
+          payFormState.hidden = true;
+          paySuccessState.hidden = false;
+          renderCustomers();
+        });
+
+        document
+          .getElementById("pay-done-btn")
+          .addEventListener("click", function () {
+            paymentSheet.hidden = true;
+            openCustomerDetails(activeCustomerId);
+          });
+
+        // Add Customer Modal
+        const addCustomerModal = document.getElementById("add-customer-modal");
+        const newCustName = document.getElementById("new-cust-name");
+        const newCustPhone = document.getElementById("new-cust-phone");
+        const addCustError = document.getElementById("add-cust-error");
+
+        function openAddCustomer() {
+          newCustName.value = "";
+          newCustPhone.value = "+251 ";
+          addCustError.hidden = true;
+          addCustomerModal.hidden = false;
+        }
+
+        document
+          .getElementById("add-customer-btn")
+          .addEventListener("click", openAddCustomer);
+        document
+          .getElementById("empty-add-customer-btn")
+          .addEventListener("click", openAddCustomer);
+        document
+          .getElementById("close-add-cust-btn")
+          .addEventListener("click", function () {
+            addCustomerModal.hidden = true;
+          });
+
+        document
+          .getElementById("add-customer-form")
+          .addEventListener("submit", function (e) {
+            e.preventDefault();
+            const name = newCustName.value.trim();
+            const phone = newCustPhone.value.trim();
+            if (!name || phone.length < 7) {
+              addCustError.hidden = false;
+              return;
+            }
+            customers.unshift({
+              id: "c_" + Date.now(),
+              name: name,
+              phone: phone,
+              balance: 0,
+              lastPaymentDate: "",
+              overdueTag: "",
+              history: [],
+            });
+            if (syncMode !== "synced") {
+              syncMode = "waiting";
+              renderSyncState();
+            }
+            addCustomerModal.hidden = true;
+            renderCustomers();
+          });
+
+        // Init
+        renderSyncState();
+        renderFilters();
+        renderCustomers();
+      })();
+    </script>
+  </body>
+</html>

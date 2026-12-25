@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign In — Ohana</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script
+      id="tailwind-config"
+      data-stitch-original-src="22456b37e9fc6dbb===../../design-systems/ohana/tailwind.config.js"
+    >
+      /** @type {import('tailwindcss').Config} */
+      globalThis.tailwind = globalThis.tailwind || {};
+      globalThis.tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "forest-primary": "#173D30",
+              "emerald-secondary": "#285B45",
+              "lime-accent": "#D6E8B5",
+              "warm-bg": "#F7F7F0",
+              "ink-text": "#252B28",
+              error: "#BA1A1A",
+              "on-error": "#FFFFFF",
+              "light-primary": "#173D30",
+              "light-on-primary": "#FFFFFF",
+              "light-primary-container": "#D6E8B5",
+              "light-on-primary-container": "#173D30",
+              "light-secondary": "#285B45",
+              "light-on-secondary": "#FFFFFF",
+              "light-secondary-container": "#E3EDE7",
+              "light-on-secondary-container": "#173D30",
+              "light-tertiary": "#D6E8B5",
+              "light-on-tertiary": "#173D30",
+              "light-surface": "#F7F7F0",
+              "light-on-surface": "#252B28",
+              "light-surface-container-low": "#FAFAF5",
+              "light-surface-container": "#EFEFE6",
+              "light-surface-container-high": "#FFFFFF",
+              "light-on-surface-variant": "#555E59",
+              "light-outline": "#6E7772",
+              "light-outline-variant": "#DCE2DC",
+              "dark-primary": "#D6E8B5",
+              "dark-on-primary": "#173D30",
+              "dark-primary-container": "#285B45",
+              "dark-on-primary-container": "#F7F7F0",
+              "dark-secondary": "#8FC4A9",
+              "dark-on-secondary": "#0D241C",
+              "dark-surface": "#151B18",
+              "dark-on-surface": "#F7F7F0",
+              "dark-surface-container-low": "#1B231F",
+              "dark-surface-container": "#232D28",
+              "dark-surface-container-high": "#2C3832",
+              "dark-on-surface-variant": "#B8C2BC",
+              "dark-outline": "#85908A",
+              "dark-outline-variant": "#38453E",
+            },
+            borderRadius: {
+              sm: "8px",
+              DEFAULT: "12px",
+              md: "14px",
+              lg: "16px",
+              xl: "20px",
+              full: "9999px",
+            },
+            spacing: {
+              "gutter-xs": "4px",
+              "gutter-sm": "8px",
+              "gutter-md": "16px",
+              "gutter-lg": "24px",
+              "gutter-xl": "32px",
+              section: "40px",
+              "page-margin": "24px",
+            },
+            fontFamily: {
+              display: ['"Inter"', "sans-serif"],
+              headline: ['"Inter"', "sans-serif"],
+              title: ['"Inter"', "sans-serif"],
+              body: ['"Inter"', "sans-serif"],
+              label: ['"Inter"', "sans-serif"],
+            },
+            fontSize: {
+              "display-lg": [
+                "34px",
+                {
+                  lineHeight: "40px",
+                  letterSpacing: "-0.5px",
+                  fontWeight: "700",
+                },
+              ],
+              "display-lg-mobile": [
+                "28px",
+                {
+                  lineHeight: "34px",
+                  letterSpacing: "-0.4px",
+                  fontWeight: "700",
+                },
+              ],
+              "headline-lg": [
+                "24px",
+                {
+                  lineHeight: "30px",
+                  letterSpacing: "-0.3px",
+                  fontWeight: "700",
+                },
+              ],
+              "headline-md": [
+                "20px",
+                {
+                  lineHeight: "26px",
+                  letterSpacing: "-0.2px",
+                  fontWeight: "700",
+                },
+              ],
+              "title-lg": [
+                "18px",
+                {
+                  lineHeight: "24px",
+                  letterSpacing: "-0.1px",
+                  fontWeight: "600",
+                },
+              ],
+              "title-md": [
+                "16px",
+                { lineHeight: "22px", letterSpacing: "0px", fontWeight: "600" },
+              ],
+              "body-lg": [
+                "16px",
+                { lineHeight: "24px", letterSpacing: "0px", fontWeight: "400" },
+              ],
+              "body-md": [
+                "15px",
+                { lineHeight: "22px", letterSpacing: "0px", fontWeight: "400" },
+              ],
+              "label-lg": [
+                "15px",
+                { lineHeight: "20px", letterSpacing: "0px", fontWeight: "600" },
+              ],
+              "label-md": [
+                "13px",
+                {
+                  lineHeight: "18px",
+                  letterSpacing: "0.1px",
+                  fontWeight: "600",
+                },
+              ],
+              "label-sm": [
+                "12px",
+                {
+                  lineHeight: "16px",
+                  letterSpacing: "0.1px",
+                  fontWeight: "500",
+                },
+              ],
+            },
+            transitionDuration: {
+              "state-change": "180ms",
+            },
+            transitionDelay: {
+              "state-change": "0ms",
+            },
+            transitionTimingFunction: {
+              "state-change": "cubic-bezier(0.2, 0, 0, 1)",
+            },
+          },
+        },
+      };
+      if (typeof module !== "undefined")
+        module.exports = globalThis.tailwind.config;
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
+      rel="stylesheet"
+    />
+    <style>
+      .material-symbols-outlined,
+      .material-symbols-rounded,
+      .material-symbols-sharp,
+      .material-icons {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        line-height: 1 !important;
+        box-sizing: content-box;
+        overflow: hidden;
+        white-space: nowrap;
+        direction: ltr;
+        vertical-align: middle;
+      }
+      [hidden] {
+        display: none !important;
+      }
+
+      .ohana-hero-bg {
+        background:
+          radial-gradient(
+            circle at 86% 24%,
+            rgba(214, 232, 181, 0.16) 0%,
+            transparent 46%
+          ),
+          radial-gradient(
+            circle at 14% 88%,
+            rgba(40, 91, 69, 0.72) 0%,
+            transparent 56%
+          ),
+          linear-gradient(155deg, #173d30 0%, #1e4d3b 54%, #285b45 100%);
+      }
+
+      .ohana-logo-glow {
+        background: rgba(255, 255, 255, 0.09);
+        box-shadow:
+          0 0 0 1px rgba(214, 232, 181, 0.3),
+          0 8px 20px -4px rgba(0, 0, 0, 0.25),
+          inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+
+      .art-mask {
+        -webkit-mask-image: radial-gradient(
+          circle at 52% 50%,
+          #000 45%,
+          transparent 74%
+        );
+        mask-image: radial-gradient(
+          circle at 52% 50%,
+          #000 45%,
+          transparent 74%
+        );
+      }
+
+      .floating-cream-panel {
+        box-shadow:
+          0 -18px 40px -10px rgba(23, 61, 48, 0.26),
+          0 -4px 12px -2px rgba(23, 61, 48, 0.1);
+      }
+
+      .ohana-input-shell {
+        box-shadow: 0 1px 2px rgba(23, 61, 48, 0.04);
+        transition:
+          border-color 180ms cubic-bezier(0.2, 0, 0, 1),
+          box-shadow 180ms cubic-bezier(0.2, 0, 0, 1);
+      }
+      .ohana-input-shell:focus-within {
+        border-color: #285b45;
+        box-shadow:
+          0 0 0 3px rgba(214, 232, 181, 0.65),
+          0 4px 12px -2px rgba(23, 61, 48, 0.08);
+      }
+      .ohana-input-shell:focus-within .field-icon {
+        color: #173d30;
+      }
+
+      .ohana-cta {
+        box-shadow:
+          0 12px 24px -6px rgba(23, 61, 48, 0.34),
+          0 4px 10px -2px rgba(23, 61, 48, 0.16);
+        transition:
+          background-color 180ms cubic-bezier(0.2, 0, 0, 1),
+          transform 140ms cubic-bezier(0.2, 0, 0, 1),
+          box-shadow 180ms ease;
+      }
+      .ohana-cta:active {
+        transform: scale(0.985);
+      }
+
+      @keyframes spinSlow {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .animate-spin-icon {
+        animation: spinSlow 0.9s linear infinite;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .animate-spin-icon {
+          animation: none !important;
+        }
+        * {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body
+    class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container"
+  >
+    <div
+      class="min-h-[884px] w-full max-w-md mx-auto bg-light-surface flex flex-col"
+      data-stitch-vh="min-h-[884px]===min-h-screen"
+    >
+      <!-- 2. UPPER HERO SECTION (~40% of screen) -->
+      <header
+        class="relative ohana-hero-bg px-page-margin pt-gutter-xl pb-14 overflow-hidden"
+      >
+        <!-- Abstract geometric patterns & soft lime decorative accents -->
+        <svg
+          class="pointer-events-none absolute -top-10 -right-10 w-64 h-64 opacity-20"
+          viewBox="0 0 240 240"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle
+            cx="120"
+            cy="120"
+            r="102"
+            stroke="#D6E8B5"
+            stroke-width="1"
+          ></circle>
+          <circle
+            cx="120"
+            cy="120"
+            r="72"
+            stroke="#D6E8B5"
+            stroke-width="1"
+            stroke-dasharray="5 7"
+          ></circle>
+          <rect
+            x="52"
+            y="52"
+            width="136"
+            height="136"
+            rx="32"
+            stroke="#FFFFFF"
+            stroke-width="0.75"
+            stroke-opacity="0.35"
+            transform="rotate(18 120 120)"
+          ></rect>
+        </svg>
+        <div
+          class="pointer-events-none absolute top-14 right-6 w-2 h-2 rounded-full bg-lime-accent/60"
+        ></div>
+        <div
+          class="pointer-events-none absolute bottom-14 left-8 w-1.5 h-1.5 rounded-full bg-lime-accent/40"
+        ></div>
+
+        <!-- Top-Left Ohana Emblem & Wordmark -->
+        <div class="relative z-10 flex items-center gap-gutter-sm mb-gutter-xl">
+          <div
+            class="ohana-logo-glow w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+          >
+            <span
+              class="material-symbols-outlined text-lime-accent"
+              style="font-size: 21px"
+              aria-hidden="true"
+              >shopping_basket</span
+            >
+          </div>
+          <span
+            class="font-headline text-headline-md text-light-on-primary tracking-tight"
+            data-design-text-token="headline-md"
+            >Ohana</span
+          >
+        </div>
+
+        <!-- Hero Message + 3D Retail Illustration -->
+        <div
+          class="relative z-10 grid grid-cols-12 items-center gap-gutter-sm py-gutter-xs"
+        >
+          <div class="col-span-7 flex flex-col gap-gutter-sm pr-gutter-xs">
+            <h1
+              class="font-display text-display-lg-mobile text-light-on-primary text-balance leading-tight"
+              data-design-text-token="display-lg-mobile"
+            >
+              Welcome back.
+            </h1>
+            <p
+              class="font-body text-body-md text-light-primary-container text-pretty leading-relaxed"
+              data-design-text-token="body-md"
+            >
+              Your business, your numbers, your control.
+            </p>
+          </div>
+
+          <div class="col-span-5 flex items-center justify-end">
+            <img
+              src="https://lh3.googleusercontent.com/aida/ALJJyrCZRqUJGMGZmxnvmC044njhnzVwtO6oL2bBQQWl-GR0mB8LrQhDNQt4YzSQGU62vAZuvm0Ek0LVpgFDqW5SPxsRt9gxC4WifVQDY5NU36ho_WhXTNK7UVlY3B7rN_4X4d4nhn6b3kqaXpnzjPIltd1igBqG3ga-auogJUEAkHvYruIjOHr7qXEskIVHAw9Bw6OQmUpbYMWvbqOZUSJoX5XKzH59xxqZpzOceq56eFUkOLmHwZ-SvY9Erg"
+              alt="Artistic 3D illustration of a translucent emerald glass shopping basket with soft-lime retail crates"
+              class="w-40 h-40 object-cover art-mask select-none pointer-events-none"
+              data-stitch-original-src="aa98a89ba1817703===../../images/ohana_retail_3d.jpg"
+            />
+          </div>
+        </div>
+      </header>
+
+      <!-- 3. FLOATING LOGIN PANEL -->
+      <main
+        class="relative z-20 -mt-7 flex-1 bg-light-surface rounded-t-xl floating-cream-panel px-page-margin pt-gutter-xl pb-gutter-lg flex flex-col justify-between gap-gutter-lg"
+      >
+        <div class="flex flex-col gap-gutter-lg">
+          <!-- Panel Header -->
+          <section
+            class="flex flex-col gap-gutter-xs"
+            aria-labelledby="login-heading"
+          >
+            <h2
+              id="login-heading"
+              class="font-headline text-headline-lg text-light-on-surface"
+              data-design-text-token="headline-lg"
+            >
+              Sign in to Ohana
+            </h2>
+            <p
+              class="font-body text-body-md text-light-on-surface-variant text-pretty"
+              data-design-text-token="body-md"
+            >
+              Access your shop and pick up where you left off.
+            </p>
+          </section>
+
+          <!-- Login Form -->
+          <form
+            id="ohana-login-form"
+            class="flex flex-col gap-gutter-md"
+            novalidate
+          >
+            <!-- Phone Number (+251) -->
+            <div class="flex flex-col gap-gutter-xs">
+              <label
+                for="login-phone"
+                class="font-label text-label-md text-light-on-surface"
+                data-design-text-token="label-md"
+              >
+                Phone Number
+              </label>
+              <div
+                class="ohana-input-shell flex items-center h-14 rounded-lg bg-light-surface-container-high border border-light-outline-variant px-gutter-md gap-gutter-sm"
+              >
+                <span
+                  class="material-symbols-outlined field-icon text-light-on-surface-variant shrink-0 transition-colors duration-state-change"
+                  style="font-size: 20px"
+                  aria-hidden="true"
+                  >call</span
+                >
+                <span
+                  class="font-title text-title-md text-light-primary pr-gutter-sm border-r border-light-outline-variant tabular-nums select-none shrink-0"
+                  data-design-text-token="title-md"
+                  >+251</span
+                >
+                <input
+                  id="login-phone"
+                  name="phone"
+                  type="tel"
+                  inputmode="tel"
+                  placeholder="91 234 5678"
+                  autocomplete="tel-national"
+                  required
+                  class="w-full bg-transparent border-0 p-0 font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant/60 tabular-nums focus:ring-0 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <!-- Password + Forgot Password -->
+            <div class="flex flex-col gap-gutter-xs">
+              <label
+                for="login-password"
+                class="font-label text-label-md text-light-on-surface"
+                data-design-text-token="label-md"
+              >
+                Password
+              </label>
+              <div
+                class="ohana-input-shell flex items-center h-14 rounded-lg bg-light-surface-container-high border border-light-outline-variant pl-gutter-md pr-gutter-xs gap-gutter-sm"
+              >
+                <span
+                  class="material-symbols-outlined field-icon text-light-on-surface-variant shrink-0 transition-colors duration-state-change"
+                  style="font-size: 20px"
+                  aria-hidden="true"
+                  >lock</span
+                >
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
+                  required
+                  class="w-full bg-transparent border-0 p-0 font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant/60 focus:ring-0 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  id="toggle-login-password"
+                  aria-label="Show password"
+                  class="w-11 h-11 rounded-sm flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary transition-colors duration-state-change shrink-0"
+                >
+                  <span
+                    class="material-symbols-outlined"
+                    id="icon-login-password"
+                    style="font-size: 20px"
+                    >visibility</span
+                  >
+                </button>
+              </div>
+
+              <div class="flex justify-end pt-gutter-xs">
+                <a
+                  href="#forgot-password"
+                  class="font-label text-label-md text-light-secondary hover:underline underline-offset-4"
+                  data-design-text-token="label-md"
+                >
+                  Forgot password?
+                </a>
+              </div>
+            </div>
+
+            <!-- 4. PRIMARY LOGIN BUTTON -->
+            <button
+              type="submit"
+              id="signin-btn"
+              data-component-id="button-primary"
+              data-component-type="button"
+              data-component-variant="primary"
+              class="ohana-cta mt-gutter-xs w-full h-14 rounded-lg bg-light-primary hover:bg-light-secondary text-light-on-primary font-label text-label-lg px-gutter-lg flex items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2"
+            >
+              <span class="w-8" aria-hidden="true"></span>
+              <span id="signin-btn-label" data-design-text-token="label-lg"
+                >Sign In</span
+              >
+              <span
+                class="w-8 h-8 rounded-full bg-light-primary-container/20 flex items-center justify-center"
+              >
+                <span
+                  id="signin-btn-icon"
+                  class="material-symbols-outlined text-lime-accent"
+                  style="font-size: 18px"
+                  aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </span>
+            </button>
+          </form>
+        </div>
+
+        <!-- 5. BOTTOM SECTION -->
+        <footer class="flex flex-col items-center gap-gutter-md pt-gutter-sm">
+          <div class="w-full h-px bg-light-outline-variant"></div>
+          <div
+            class="flex items-center justify-center gap-gutter-sm text-light-on-surface-variant"
+          >
+            <span
+              class="material-symbols-outlined text-light-secondary"
+              style="font-size: 16px"
+              aria-hidden="true"
+              >shopping_basket</span
+            >
+            <p
+              class="font-body text-label-md text-light-on-surface-variant"
+              data-design-text-token="label-md"
+            >
+              Your shop. Everything in harmony.
+            </p>
+          </div>
+        </footer>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        const toggleBtn = document.getElementById("toggle-login-password");
+        const passwordInput = document.getElementById("login-password");
+        const icon = document.getElementById("icon-login-password");
+
+        toggleBtn.addEventListener("click", function () {
+          const isHidden = passwordInput.type === "password";
+          passwordInput.type = isHidden ? "text" : "password";
+          icon.textContent = isHidden ? "visibility_off" : "visibility";
+          toggleBtn.setAttribute(
+            "aria-label",
+            isHidden ? "Hide password" : "Show password",
+          );
+        });
+
+        const form = document.getElementById("ohana-login-form");
+        const signinBtn = document.getElementById("signin-btn");
+        const signinLabel = document.getElementById("signin-btn-label");
+        const signinIcon = document.getElementById("signin-btn-icon");
+        let timer1 = null;
+        let timer2 = null;
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          if (timer1) clearTimeout(timer1);
+          if (timer2) clearTimeout(timer2);
+
+          signinBtn.disabled = true;
+          signinLabel.textContent = "Signing in...";
+          signinIcon.textContent = "progress_activity";
+          signinIcon.classList.add("animate-spin-icon");
+
+          timer1 = setTimeout(function () {
+            signinIcon.classList.remove("animate-spin-icon");
+            signinLabel.textContent = "Signed in";
+            signinIcon.textContent = "check";
+
+            timer2 = setTimeout(function () {
+              signinBtn.disabled = false;
+              signinLabel.textContent = "Sign In";
+              signinIcon.textContent = "arrow_forward";
+            }, 1600);
+          }, 1000);
+        });
+      })();
+    </script>
+  </body>
+</html>

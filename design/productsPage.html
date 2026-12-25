@@ -1,0 +1,2380 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Products &amp; Inventory — Ohana</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script
+      id="tailwind-config"
+      data-stitch-original-src="7dc889c0ab05b9bf===../../tailwind.config.js"
+    >
+      /** @type {import('tailwindcss').Config} */
+      globalThis.tailwind = globalThis.tailwind || {};
+      globalThis.tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "forest-green": "#0B3D2E",
+              "emerald-bright": "#12A876",
+              "mango-orange": "#FF9F1C",
+              "mango-deep": "#F3950C",
+              "cream-bg": "#FBF9F3",
+              success: "#006C4A",
+              "on-success": "#FFFFFF",
+              error: "#BA1A1A",
+              "on-error": "#FFFFFF",
+              "light-primary": "#0B3D2E",
+              "light-on-primary": "#FFFFFF",
+              "light-primary-container": "#CAFCE5",
+              "light-on-primary-container": "#002116",
+              "light-secondary": "#12A876",
+              "light-on-secondary": "#002114",
+              "light-secondary-container": "#BEFFDC",
+              "light-on-secondary-container": "#002114",
+              "light-tertiary": "#FF9F1C",
+              "light-on-tertiary": "#2C1700",
+              "light-tertiary-container": "#FFDCBC",
+              "light-on-tertiary-container": "#2C1700",
+              "light-surface": "#FBF9F3",
+              "light-on-surface": "#1B1C19",
+              "light-surface-container-low": "#FEFCF6",
+              "light-surface-container": "#F2F1EB",
+              "light-surface-container-high": "#FFFFFF",
+              "light-on-surface-variant": "#414944",
+              "light-outline": "#717974",
+              "light-outline-variant": "#DCE4DF",
+              "dark-primary": "#A0D1BC",
+              "dark-on-primary": "#002116",
+              "dark-primary-container": "#214F3F",
+              "dark-on-primary-container": "#CAFCE5",
+              "dark-secondary": "#5DDDA6",
+              "dark-on-secondary": "#002114",
+              "dark-secondary-container": "#005237",
+              "dark-on-secondary-container": "#BEFFDC",
+              "dark-tertiary": "#FFB86B",
+              "dark-on-tertiary": "#2C1700",
+              "dark-tertiary-container": "#683D00",
+              "dark-on-tertiary-container": "#FFDCBC",
+              "dark-surface": "#161D1A",
+              "dark-on-surface": "#F2F1EB",
+              "dark-surface-container-low": "#1B1C19",
+              "dark-surface-container": "#2A322E",
+              "dark-surface-container-high": "#30312D",
+              "dark-on-surface-variant": "#C0C8C3",
+              "dark-outline": "#8A938D",
+              "dark-outline-variant": "#414944",
+            },
+            borderRadius: {
+              sm: "8px",
+              DEFAULT: "16px",
+              md: "20px",
+              lg: "24px",
+              xl: "28px",
+              full: "9999px",
+            },
+            spacing: {
+              "gutter-xs": "4px",
+              "gutter-sm": "8px",
+              "gutter-md": "16px",
+              "gutter-lg": "24px",
+              "gutter-xl": "32px",
+              section: "40px",
+              "page-margin": "20px",
+            },
+            fontFamily: {
+              display: ['"Poppins"', "sans-serif"],
+              headline: ['"Poppins"', "sans-serif"],
+              title: ['"Poppins"', "sans-serif"],
+              body: ['"Poppins"', "sans-serif"],
+              label: ['"Poppins"', "sans-serif"],
+            },
+            fontSize: {
+              "display-lg": [
+                "36px",
+                {
+                  lineHeight: "42px",
+                  letterSpacing: "-0.5px",
+                  fontWeight: "700",
+                },
+              ],
+              "display-lg-mobile": [
+                "28px",
+                {
+                  lineHeight: "34px",
+                  letterSpacing: "-0.3px",
+                  fontWeight: "700",
+                },
+              ],
+              "headline-lg": [
+                "26px",
+                {
+                  lineHeight: "32px",
+                  letterSpacing: "-0.2px",
+                  fontWeight: "700",
+                },
+              ],
+              "headline-md": [
+                "22px",
+                {
+                  lineHeight: "28px",
+                  letterSpacing: "-0.1px",
+                  fontWeight: "600",
+                },
+              ],
+              "title-lg": [
+                "18px",
+                { lineHeight: "24px", letterSpacing: "0px", fontWeight: "600" },
+              ],
+              "title-md": [
+                "16px",
+                { lineHeight: "22px", letterSpacing: "0px", fontWeight: "600" },
+              ],
+              "body-lg": [
+                "16px",
+                { lineHeight: "24px", letterSpacing: "0px", fontWeight: "500" },
+              ],
+              "body-md": [
+                "14px",
+                { lineHeight: "20px", letterSpacing: "0px", fontWeight: "400" },
+              ],
+              "label-lg": [
+                "15px",
+                {
+                  lineHeight: "20px",
+                  letterSpacing: "0.1px",
+                  fontWeight: "600",
+                },
+              ],
+              "label-md": [
+                "13px",
+                {
+                  lineHeight: "18px",
+                  letterSpacing: "0.1px",
+                  fontWeight: "500",
+                },
+              ],
+              "label-sm": [
+                "12px",
+                {
+                  lineHeight: "16px",
+                  letterSpacing: "0.2px",
+                  fontWeight: "600",
+                },
+              ],
+            },
+            transitionDuration: {
+              "state-change": "200ms",
+              "toggle-slide": "280ms",
+              "surface-enter": "320ms",
+              "hero-float": "3600ms",
+            },
+            transitionDelay: {
+              "state-change": "0ms",
+              "toggle-slide": "0ms",
+              "surface-enter": "0ms",
+              "hero-float": "0ms",
+            },
+            transitionTimingFunction: {
+              "state-change": "cubic-bezier(0.2, 0, 0, 1)",
+              "toggle-slide": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+              "surface-enter": "cubic-bezier(0.2, 0, 0, 1)",
+              "hero-float": "ease-in-out",
+            },
+          },
+        },
+      };
+      if (typeof module !== "undefined")
+        module.exports = globalThis.tailwind.config;
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
+      rel="stylesheet"
+    />
+    <style>
+      .material-symbols-outlined,
+      .material-symbols-rounded,
+      .material-symbols-sharp,
+      .material-icons {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        line-height: 1 !important;
+        box-sizing: content-box;
+        overflow: hidden;
+        white-space: nowrap;
+        direction: ltr;
+        vertical-align: middle;
+      }
+      [hidden] {
+        display: none !important;
+      }
+
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+
+      .card-surface-shadow {
+        box-shadow:
+          0 6px 20px -6px rgba(11, 61, 46, 0.08),
+          0 1px 4px rgba(11, 61, 46, 0.04);
+      }
+
+      .fab-shadow {
+        box-shadow:
+          0 12px 24px -6px rgba(11, 61, 46, 0.35),
+          0 4px 10px -2px rgba(11, 61, 46, 0.18);
+      }
+
+      .bottom-nav-shadow {
+        box-shadow: 0 -4px 18px -4px rgba(11, 61, 46, 0.08);
+      }
+
+      .sheet-shadow {
+        box-shadow: 0 -16px 40px -8px rgba(11, 61, 46, 0.24);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body
+    class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container"
+  >
+    <div
+      class="min-h-[884px] w-full max-w-md mx-auto bg-light-surface flex flex-col pb-40 relative"
+      data-stitch-vh="min-h-[884px]===min-h-screen"
+    >
+      <!-- 1. PRODUCTS LIST HEADER -->
+      <header class="bg-light-primary px-page-margin pt-gutter-md pb-gutter-lg">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="min-w-0 flex flex-col">
+            <h1
+              class="font-headline text-headline-md text-light-on-primary"
+              data-design-text-token="headline-md"
+            >
+              Products
+            </h1>
+            <p
+              id="header-total-count"
+              class="font-body text-label-sm text-light-primary-container tabular-nums"
+              data-design-text-token="label-sm"
+            >
+              48 Products
+            </p>
+          </div>
+
+          <!-- Compact Sync Status Pill (Tap to toggle Synced / Offline / Waiting to sync) -->
+          <button
+            type="button"
+            id="sync-status-btn"
+            aria-label="Synchronization status: Synced"
+            class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1.5 rounded-full bg-light-on-primary/10 border border-light-on-primary/20 text-light-on-primary hover:bg-light-on-primary/15 transition-colors duration-state-change shrink-0"
+          >
+            <span
+              id="sync-icon"
+              class="material-symbols-outlined text-light-secondary-container"
+              style="font-size: 15px; font-variation-settings: &#39;FILL&#39; 1;"
+              aria-hidden="true"
+              >check_circle</span
+            >
+            <span
+              id="sync-label"
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Synced</span
+            >
+          </button>
+        </div>
+      </header>
+
+      <!-- OFFLINE / WAITING TO SYNC NOTICE BANNER -->
+      <div
+        id="offline-banner"
+        hidden
+        class="mx-page-margin mt-gutter-sm rounded-lg bg-light-tertiary-container border border-mango-orange/40 px-gutter-md py-gutter-sm flex items-center gap-gutter-sm"
+      >
+        <span
+          id="offline-banner-icon"
+          class="material-symbols-outlined text-light-on-tertiary-container shrink-0"
+          style="font-size: 18px"
+          aria-hidden="true"
+          >cloud_off</span
+        >
+        <p
+          id="offline-banner-text"
+          class="font-body text-label-sm text-light-on-tertiary-container text-pretty"
+          data-design-text-token="label-sm"
+        >
+          Offline mode: product additions, edits, and restocks save on device
+          and sync when online.
+        </p>
+      </div>
+
+      <!-- 2. SEARCH & DUAL FILTERS -->
+      <section
+        class="px-page-margin pt-gutter-md pb-gutter-sm flex flex-col gap-gutter-sm"
+        aria-label="Search and filter inventory"
+      >
+        <!-- Search Field -->
+        <div
+          class="card-surface-shadow flex items-center h-12 rounded-lg bg-light-surface-container-high border border-light-outline-variant px-gutter-md gap-gutter-sm focus-within:border-light-secondary focus-within:ring-2 focus-within:ring-light-secondary/20"
+        >
+          <span
+            class="material-symbols-outlined text-light-on-surface-variant shrink-0"
+            style="font-size: 20px"
+            aria-hidden="true"
+            >search</span
+          >
+          <input
+            id="product-search"
+            type="search"
+            placeholder="Search products by name..."
+            aria-label="Search products by name"
+            class="w-full bg-transparent border-0 p-0 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:ring-0 focus:outline-none"
+          />
+          <button
+            type="button"
+            id="clear-search-btn"
+            hidden
+            aria-label="Clear search"
+            class="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container shrink-0"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 18px"
+              aria-hidden="true"
+              >close</span
+            >
+          </button>
+        </div>
+
+        <!-- Status Filter Chips -->
+        <div
+          id="status-chips"
+          class="flex items-center gap-gutter-sm overflow-x-auto no-scrollbar py-0.5"
+          role="tablist"
+          aria-label="Filter by stock and expiry status"
+        >
+          <!-- Populated by script -->
+        </div>
+
+        <!-- Category Filter Chips -->
+        <div
+          id="category-chips"
+          class="flex items-center gap-gutter-sm overflow-x-auto no-scrollbar py-0.5"
+          role="tablist"
+          aria-label="Filter by product category"
+        >
+          <!-- Populated by script -->
+        </div>
+      </section>
+
+      <!-- 3. ALPHABETICAL INVENTORY LIST -->
+      <main class="px-page-margin flex-1 flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2
+            class="font-title text-label-lg text-light-primary"
+            data-design-text-token="label-lg"
+          >
+            Inventory
+          </h2>
+          <span
+            id="visible-count"
+            class="font-body text-label-sm text-light-on-surface-variant tabular-nums"
+            data-design-text-token="label-sm"
+            >10 items</span
+          >
+        </div>
+
+        <div
+          id="product-list"
+          class="card-surface-shadow rounded-lg bg-light-surface-container-high border border-light-outline-variant divide-y divide-light-outline-variant overflow-hidden"
+        >
+          <!-- Populated alphabetically by script -->
+        </div>
+
+        <!-- Filtered No Match State -->
+        <div
+          id="empty-search-state"
+          hidden
+          class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-lg text-center flex flex-col items-center gap-gutter-xs"
+        >
+          <span
+            class="material-symbols-outlined text-light-on-surface-variant"
+            style="font-size: 28px"
+            aria-hidden="true"
+            >search_off</span
+          >
+          <p
+            class="font-title text-title-md text-light-on-surface"
+            data-design-text-token="title-md"
+          >
+            No matching products
+          </p>
+          <p
+            class="font-body text-label-sm text-light-on-surface-variant text-pretty"
+            data-design-text-token="label-sm"
+          >
+            Try another product name or reset your filters.
+          </p>
+        </div>
+
+        <!-- Empty Inventory State (when 0 products exist) -->
+        <div
+          id="empty-inventory-state"
+          hidden
+          class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-md my-gutter-md card-surface-shadow"
+        >
+          <div
+            class="w-16 h-16 rounded-lg bg-light-primary-container flex items-center justify-center text-light-primary"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 34px"
+              aria-hidden="true"
+              >inventory_2</span
+            >
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <h3
+              class="font-headline text-title-lg text-light-primary"
+              data-design-text-token="title-lg"
+            >
+              Your inventory is empty
+            </h3>
+            <p
+              class="font-body text-body-md text-light-on-surface-variant text-pretty"
+              data-design-text-token="body-md"
+            >
+              Start by adding your first product.
+            </p>
+          </div>
+          <button
+            type="button"
+            id="empty-add-btn"
+            class="h-12 px-gutter-lg rounded-lg bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center gap-gutter-xs hover:brightness-110 transition-all duration-state-change"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >add</span
+            >
+            <span data-design-text-token="label-lg"
+              >Add Your First Product</span
+            >
+          </button>
+        </div>
+      </main>
+
+      <!-- 4. FLOATING ACTION BUTTON (+ Add Product) -->
+      <div
+        id="fab-container"
+        class="fixed bottom-20 left-1/2 -translate-x-1/2 w-full max-w-md pointer-events-none z-20 px-page-margin flex justify-end pb-gutter-xs"
+      >
+        <button
+          type="button"
+          id="add-product-fab"
+          class="pointer-events-auto fab-shadow h-12 px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center gap-gutter-xs hover:brightness-110 active:scale-[0.98] transition-transform duration-state-change"
+        >
+          <span
+            class="material-symbols-outlined"
+            style="font-size: 20px"
+            aria-hidden="true"
+            >add</span
+          >
+          <span data-design-text-token="label-lg">Add Product</span>
+        </button>
+      </div>
+
+      <!-- 5. FIXED BOTTOM NAVIGATION (Products Active) -->
+      <nav
+        class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-light-surface border-t border-light-outline-variant bottom-nav-shadow px-gutter-sm py-gutter-sm"
+        aria-label="Primary navigation"
+      >
+        <div class="grid grid-cols-5 items-center">
+          <a
+            href="../ohana-home-pro/OhanaHomePro.html"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >home</span
+            >
+            <span
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Home</span
+            >
+          </a>
+
+          <a
+            href="../ohana-sell/OhanaSell.html"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >shopping_cart</span
+            >
+            <span
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Sell</span
+            >
+          </a>
+
+          <a
+            href="#products"
+            aria-current="page"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-primary"
+          >
+            <div
+              class="px-gutter-sm py-0.5 rounded-full bg-light-primary-container flex items-center justify-center"
+            >
+              <span
+                class="material-symbols-outlined"
+                style="font-size: 20px; font-variation-settings: &#39;FILL&#39; 1;"
+                aria-hidden="true"
+                >inventory_2</span
+              >
+            </div>
+            <span
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Products</span
+            >
+          </a>
+
+          <a
+            href="#credit"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >account_balance_wallet</span
+            >
+            <span
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Credit</span
+            >
+          </a>
+
+          <a
+            href="#reports"
+            class="flex flex-col items-center justify-center gap-gutter-xs py-1 rounded text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >bar_chart</span
+            >
+            <span
+              class="font-label text-label-sm"
+              data-design-text-token="label-sm"
+              >Reports</span
+            >
+          </a>
+        </div>
+      </nav>
+    </div>
+
+    <!-- 6. PRODUCT DETAILS FULL-HEIGHT PANEL -->
+    <div
+      id="details-view"
+      hidden
+      class="fixed inset-0 z-40 bg-light-surface overflow-y-auto"
+    >
+      <div
+        class="min-h-[884px] w-full max-w-md mx-auto bg-light-surface flex flex-col"
+        data-stitch-vh="min-h-[884px]===min-h-screen"
+      >
+        <!-- Contextual Header -->
+        <header
+          class="bg-light-primary px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm sticky top-0 z-10"
+        >
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <button
+              type="button"
+              id="details-back-btn"
+              aria-label="Back to products"
+              class="w-10 h-10 rounded-full bg-light-on-primary/10 text-light-on-primary flex items-center justify-center shrink-0 hover:bg-light-on-primary/20"
+            >
+              <span
+                class="material-symbols-outlined"
+                style="font-size: 20px"
+                aria-hidden="true"
+                >arrow_back</span
+              >
+            </button>
+            <div class="min-w-0">
+              <h2
+                id="details-header-name"
+                class="font-headline text-title-lg text-light-on-primary truncate"
+                data-design-text-token="title-lg"
+              >
+                Coca-Cola 500ml
+              </h2>
+              <p
+                id="details-header-cat"
+                class="font-body text-label-sm text-light-primary-container"
+                data-design-text-token="label-sm"
+              >
+                Beverages
+              </p>
+            </div>
+          </div>
+          <span
+            id="details-sync-badge"
+            hidden
+            class="px-gutter-sm py-1 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm shrink-0"
+            data-design-text-token="label-sm"
+            >Waiting to sync</span
+          >
+        </header>
+
+        <div
+          class="p-page-margin flex-1 flex flex-col gap-gutter-md pb-gutter-xl"
+        >
+          <!-- Product Information -->
+          <section
+            class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-md card-surface-shadow flex flex-col gap-gutter-sm"
+          >
+            <div class="flex items-center justify-between">
+              <h3
+                class="font-title text-label-lg text-light-primary"
+                data-design-text-token="label-lg"
+              >
+                Product Information
+              </h3>
+              <span
+                id="details-status-badge"
+                class="px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm"
+                data-design-text-token="label-sm"
+                >Normal</span
+              >
+            </div>
+            <div class="divide-y divide-light-outline-variant">
+              <div
+                class="py-gutter-xs flex items-center justify-between gap-gutter-sm"
+              >
+                <span
+                  class="font-body text-body-md text-light-on-surface-variant"
+                  data-design-text-token="body-md"
+                  >Product Name</span
+                >
+                <span
+                  id="det-name"
+                  class="font-title text-body-md text-light-on-surface text-right"
+                  data-design-text-token="body-md"
+                  >Coca-Cola 500ml</span
+                >
+              </div>
+              <div
+                class="py-gutter-xs flex items-center justify-between gap-gutter-sm"
+              >
+                <span
+                  class="font-body text-body-md text-light-on-surface-variant"
+                  data-design-text-token="body-md"
+                  >Category</span
+                >
+                <span
+                  id="det-category"
+                  class="font-title text-body-md text-light-on-surface"
+                  data-design-text-token="body-md"
+                  >Beverages</span
+                >
+              </div>
+              <div
+                class="py-gutter-xs flex items-center justify-between gap-gutter-sm"
+              >
+                <span
+                  class="font-body text-body-md text-light-on-surface-variant"
+                  data-design-text-token="body-md"
+                  >Selling Unit</span
+                >
+                <span
+                  id="det-selling-unit"
+                  class="font-title text-body-md text-light-on-surface"
+                  data-design-text-token="body-md"
+                  >Volume (500ml bottle)</span
+                >
+              </div>
+              <div
+                class="py-gutter-xs flex items-center justify-between gap-gutter-sm"
+              >
+                <span
+                  class="font-body text-body-md text-light-on-surface-variant"
+                  data-design-text-token="body-md"
+                  >Current Stock</span
+                >
+                <span
+                  id="det-stock"
+                  class="font-title text-body-md text-light-on-surface tabular-nums"
+                  data-design-text-token="body-md"
+                  >18 bottles</span
+                >
+              </div>
+              <div
+                class="py-gutter-xs flex items-center justify-between gap-gutter-sm"
+              >
+                <span
+                  class="font-body text-body-md text-light-on-surface-variant"
+                  data-design-text-token="body-md"
+                  >Expiry Date</span
+                >
+                <span
+                  id="det-expiry"
+                  class="font-title text-body-md text-light-on-surface tabular-nums"
+                  data-design-text-token="body-md"
+                  >20 Feb 2027</span
+                >
+              </div>
+            </div>
+          </section>
+
+          <!-- Financial Information -->
+          <section
+            class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-md card-surface-shadow flex flex-col gap-gutter-sm"
+          >
+            <h3
+              class="font-title text-label-lg text-light-primary"
+              data-design-text-token="label-lg"
+            >
+              Financial Information
+            </h3>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <div
+                class="rounded bg-light-surface-container p-gutter-sm flex flex-col gap-gutter-xs"
+              >
+                <span
+                  class="font-body text-label-sm text-light-on-surface-variant"
+                  data-design-text-token="label-sm"
+                  >Cost Price</span
+                >
+                <span
+                  id="det-cost"
+                  class="font-headline text-title-md text-light-on-surface tabular-nums"
+                  data-design-text-token="title-md"
+                  >ETB 40.00</span
+                >
+              </div>
+              <div
+                class="rounded bg-light-primary-container p-gutter-sm flex flex-col gap-gutter-xs"
+              >
+                <span
+                  class="font-body text-label-sm text-light-on-primary-container"
+                  data-design-text-token="label-sm"
+                  >Selling Price</span
+                >
+                <span
+                  id="det-price"
+                  class="font-headline text-title-md text-light-primary tabular-nums"
+                  data-design-text-token="title-md"
+                  >ETB 55.00</span
+                >
+              </div>
+            </div>
+            <div
+              class="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant"
+            >
+              <div class="flex flex-col">
+                <span
+                  class="font-body text-label-sm text-light-on-surface-variant"
+                  data-design-text-token="label-sm"
+                  >Profit per Selling Unit</span
+                >
+                <span
+                  id="det-profit"
+                  class="font-headline text-title-md text-light-primary tabular-nums"
+                  data-design-text-token="title-md"
+                  >ETB 15.00</span
+                >
+              </div>
+              <div class="flex flex-col items-end">
+                <span
+                  class="font-body text-label-sm text-light-on-surface-variant"
+                  data-design-text-token="label-sm"
+                  >Profit Margin</span
+                >
+                <span
+                  id="det-margin"
+                  class="font-headline text-title-md text-light-primary tabular-nums"
+                  data-design-text-token="title-md"
+                  >27.3%</span
+                >
+              </div>
+            </div>
+          </section>
+
+          <!-- Stock Information -->
+          <section
+            class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-md card-surface-shadow flex flex-col gap-gutter-sm"
+          >
+            <h3
+              class="font-title text-label-lg text-light-primary"
+              data-design-text-token="label-lg"
+            >
+              Stock Information
+            </h3>
+            <div class="divide-y divide-light-outline-variant">
+              <div class="py-gutter-xs flex items-center justify-between">
+                <span
+                  class="font-body text-body-md text-light-on-surface-variant"
+                  data-design-text-token="body-md"
+                  >Available Stock</span
+                >
+                <span
+                  id="det-avail-stock"
+                  class="font-title text-body-md text-light-on-surface tabular-nums"
+                  data-design-text-token="body-md"
+                  >18 bottles</span
+                >
+              </div>
+              <div class="py-gutter-xs flex items-center justify-between">
+                <span
+                  class="font-body text-body-md text-light-on-surface-variant"
+                  data-design-text-token="body-md"
+                  >Low-Stock Threshold</span
+                >
+                <span
+                  id="det-threshold"
+                  class="font-title text-body-md text-light-on-surface tabular-nums"
+                  data-design-text-token="body-md"
+                  >5 bottles</span
+                >
+              </div>
+              <div class="py-gutter-xs flex items-center justify-between">
+                <span
+                  class="font-body text-body-md text-light-on-surface-variant"
+                  data-design-text-token="body-md"
+                  >Stock Status</span
+                >
+                <span
+                  id="det-stock-status-text"
+                  class="font-label text-label-md text-light-primary"
+                  data-design-text-token="label-md"
+                  >Normal</span
+                >
+              </div>
+            </div>
+          </section>
+
+          <!-- Actions -->
+          <div class="flex flex-col gap-gutter-sm pt-gutter-xs">
+            <button
+              type="button"
+              id="details-restock-btn"
+              class="w-full h-14 rounded-lg bg-light-primary text-light-on-primary font-title text-title-md flex items-center justify-center gap-gutter-sm hover:brightness-110 transition-all duration-state-change"
+            >
+              <span
+                class="material-symbols-outlined text-mango-orange"
+                style="font-size: 20px"
+                aria-hidden="true"
+                >add_box</span
+              >
+              <span data-design-text-token="title-md">Restock</span>
+            </button>
+
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <button
+                type="button"
+                id="details-edit-btn"
+                class="h-12 rounded-lg bg-light-surface-container border border-light-outline-variant text-light-primary font-label text-label-lg flex items-center justify-center gap-gutter-xs hover:bg-light-primary-container transition-colors duration-state-change"
+              >
+                <span
+                  class="material-symbols-outlined"
+                  style="font-size: 18px"
+                  aria-hidden="true"
+                  >edit</span
+                >
+                <span data-design-text-token="label-lg">Edit Product</span>
+              </button>
+
+              <button
+                type="button"
+                id="details-delete-btn"
+                class="h-12 rounded-lg bg-error/10 border border-error/25 text-error font-label text-label-lg flex items-center justify-center gap-gutter-xs hover:bg-error/15 transition-colors duration-state-change"
+              >
+                <span
+                  class="material-symbols-outlined"
+                  style="font-size: 18px"
+                  aria-hidden="true"
+                  >delete</span
+                >
+                <span data-design-text-token="label-lg">Delete Product</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. RESTOCK MODAL SHEET -->
+    <div
+      id="restock-modal"
+      hidden
+      class="fixed inset-0 z-50 flex items-end justify-center bg-light-on-surface/50"
+    >
+      <div
+        class="w-full max-w-md rounded-t-xl bg-light-surface p-page-margin pb-gutter-xl sheet-shadow flex flex-col gap-gutter-md"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="restock-title"
+      >
+        <div
+          class="w-10 h-1 rounded-full bg-light-outline-variant mx-auto"
+        ></div>
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div>
+            <h3
+              id="restock-title"
+              class="font-headline text-title-lg text-light-primary"
+              data-design-text-token="title-lg"
+            >
+              Restock Inventory
+            </h3>
+            <p
+              id="restock-subtitle"
+              class="font-body text-label-md text-light-on-surface-variant"
+              data-design-text-token="label-md"
+            >
+              Coca-Cola 500ml · Current: 18 bottles
+            </p>
+          </div>
+          <button
+            type="button"
+            id="close-restock-btn"
+            aria-label="Close restock dialog"
+            class="w-9 h-9 rounded-full bg-light-surface-container flex items-center justify-center text-light-on-surface-variant"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 18px"
+              aria-hidden="true"
+              >close</span
+            >
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <label
+            for="restock-qty-input"
+            class="font-label text-label-md text-light-on-surface"
+            data-design-text-token="label-md"
+            >Additional Stock Quantity</label
+          >
+          <div class="flex items-center gap-gutter-sm">
+            <input
+              id="restock-qty-input"
+              type="number"
+              inputmode="decimal"
+              min="1"
+              step="1"
+              value="12"
+              class="flex-1 h-12 rounded-lg bg-light-surface-container-high border border-light-outline-variant px-gutter-md font-headline text-title-md text-light-on-surface tabular-nums focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+            />
+            <span
+              id="restock-unit-label"
+              class="font-label text-label-lg text-light-on-surface-variant px-gutter-sm"
+              data-design-text-token="label-lg"
+              >bottles</span
+            >
+          </div>
+          <p
+            id="restock-new-total"
+            class="font-body text-label-sm text-light-primary tabular-nums"
+            data-design-text-token="label-sm"
+          >
+            New stock total: 30 bottles
+          </p>
+          <p
+            id="restock-error"
+            hidden
+            class="font-body text-label-sm text-error"
+            data-design-text-token="label-sm"
+          >
+            Enter a quantity greater than 0.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          id="confirm-restock-btn"
+          class="w-full h-14 rounded-lg bg-light-primary text-light-on-primary font-title text-title-md hover:brightness-110 transition-all duration-state-change"
+        >
+          Update Stock
+        </button>
+      </div>
+    </div>
+
+    <!-- 8. DELETE CONFIRMATION DIALOG -->
+    <div
+      id="delete-modal"
+      hidden
+      class="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/50 px-page-margin"
+    >
+      <div
+        class="w-full max-w-sm rounded-lg bg-light-surface p-gutter-lg card-surface-shadow flex flex-col gap-gutter-md"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="delete-title"
+      >
+        <div class="flex items-center gap-gutter-sm">
+          <div
+            class="w-10 h-10 rounded-full bg-error/10 text-error flex items-center justify-center shrink-0"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 22px"
+              aria-hidden="true"
+              >warning</span
+            >
+          </div>
+          <h3
+            id="delete-title"
+            class="font-headline text-title-lg text-light-on-surface"
+            data-design-text-token="title-lg"
+          >
+            Delete Product?
+          </h3>
+        </div>
+        <p
+          id="delete-message"
+          class="font-body text-body-md text-light-on-surface-variant text-pretty"
+          data-design-text-token="body-md"
+        >
+          Removing this product hides it from your Sell and Inventory lists.
+          Historical sales records and past receipts will be preserved.
+        </p>
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+          <button
+            type="button"
+            id="cancel-delete-btn"
+            class="h-12 rounded-lg bg-light-surface-container border border-light-outline-variant text-light-on-surface font-label text-label-lg"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            id="confirm-delete-btn"
+            class="h-12 rounded-lg bg-error text-light-on-primary font-label text-label-lg"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. ADD / EDIT PRODUCT FORM (Full-Height View) -->
+    <div
+      id="form-view"
+      hidden
+      class="fixed inset-0 z-50 bg-light-surface overflow-y-auto"
+    >
+      <div
+        class="min-h-[884px] w-full max-w-md mx-auto bg-light-surface flex flex-col"
+        data-stitch-vh="min-h-[884px]===min-h-screen"
+      >
+        <header
+          class="bg-light-primary px-page-margin py-gutter-md flex items-center gap-gutter-sm sticky top-0 z-10"
+        >
+          <button
+            type="button"
+            id="form-back-btn"
+            aria-label="Cancel and go back"
+            class="w-10 h-10 rounded-full bg-light-on-primary/10 text-light-on-primary flex items-center justify-center shrink-0 hover:bg-light-on-primary/20"
+          >
+            <span
+              class="material-symbols-outlined"
+              style="font-size: 20px"
+              aria-hidden="true"
+              >close</span
+            >
+          </button>
+          <h2
+            id="form-title"
+            class="font-headline text-title-lg text-light-on-primary"
+            data-design-text-token="title-lg"
+          >
+            Add Product
+          </h2>
+        </header>
+
+        <form
+          id="product-form"
+          novalidate
+          class="p-page-margin flex-1 flex flex-col gap-gutter-md pb-gutter-xl"
+        >
+          <!-- Section 1: Basic Information -->
+          <section
+            class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-md card-surface-shadow flex flex-col gap-gutter-sm"
+          >
+            <h3
+              class="font-title text-label-lg text-light-primary"
+              data-design-text-token="label-lg"
+            >
+              Basic Information
+            </h3>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label
+                for="f-name"
+                class="font-label text-label-md text-light-on-surface"
+                data-design-text-token="label-md"
+                >Product Name</label
+              >
+              <input
+                id="f-name"
+                type="text"
+                placeholder="e.g. Ambo Water 1L"
+                required
+                class="w-full h-12 rounded-lg bg-light-surface border border-light-outline-variant px-gutter-md font-body text-body-md text-light-on-surface focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+              />
+              <p
+                id="err-name"
+                hidden
+                class="font-body text-label-sm text-error"
+                data-design-text-token="label-sm"
+              >
+                Product name is required.
+              </p>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label
+                for="f-category"
+                class="font-label text-label-md text-light-on-surface"
+                data-design-text-token="label-md"
+                >Category</label
+              >
+              <select
+                id="f-category"
+                class="w-full h-12 rounded-lg bg-light-surface border border-light-outline-variant px-gutter-md font-body text-body-md text-light-on-surface focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+              >
+                <!-- Populated by script -->
+              </select>
+            </div>
+
+            <div
+              id="new-category-wrap"
+              hidden
+              class="flex flex-col gap-gutter-xs"
+            >
+              <label
+                for="f-new-category"
+                class="font-label text-label-md text-light-on-surface"
+                data-design-text-token="label-md"
+                >New Category Name</label
+              >
+              <input
+                id="f-new-category"
+                type="text"
+                placeholder="e.g. Spices"
+                class="w-full h-12 rounded-lg bg-light-surface border border-light-outline-variant px-gutter-md font-body text-body-md text-light-on-surface focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+              />
+              <p
+                id="err-new-category"
+                hidden
+                class="font-body text-label-sm text-error"
+                data-design-text-token="label-sm"
+              >
+                Enter a name for the new category.
+              </p>
+            </div>
+          </section>
+
+          <!-- Section 2: Selling Unit Configuration -->
+          <section
+            class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-md card-surface-shadow flex flex-col gap-gutter-sm"
+          >
+            <h3
+              class="font-title text-label-lg text-light-primary"
+              data-design-text-token="label-lg"
+            >
+              Selling Unit Configuration
+            </h3>
+            <div
+              id="selling-unit-options"
+              class="grid grid-cols-2 gap-gutter-xs"
+            >
+              <!-- Populated by script -->
+            </div>
+
+            <div
+              id="items-per-pack-wrap"
+              hidden
+              class="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant"
+            >
+              <label
+                for="f-items-per-pack"
+                class="font-label text-label-md text-light-on-surface"
+                data-design-text-token="label-md"
+                >Items per pack</label
+              >
+              <input
+                id="f-items-per-pack"
+                type="number"
+                inputmode="numeric"
+                min="2"
+                value="12"
+                placeholder="e.g. 12"
+                class="w-full h-12 rounded-lg bg-light-surface border border-light-outline-variant px-gutter-md font-body text-body-md text-light-on-surface tabular-nums focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+              />
+              <p
+                class="font-body text-label-sm text-light-on-surface-variant"
+                data-design-text-token="label-sm"
+              >
+                Supports selling both complete packs and individual items with
+                automatic stock conversion.
+              </p>
+              <p
+                id="err-items-per-pack"
+                hidden
+                class="font-body text-label-sm text-error"
+                data-design-text-token="label-sm"
+              >
+                Enter at least 2 items per pack.
+              </p>
+            </div>
+          </section>
+
+          <!-- Section 3: Pricing -->
+          <section
+            class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-md card-surface-shadow flex flex-col gap-gutter-sm"
+          >
+            <h3
+              class="font-title text-label-lg text-light-primary"
+              data-design-text-token="label-lg"
+            >
+              Pricing
+            </h3>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <label
+                  for="f-cost"
+                  class="font-label text-label-md text-light-on-surface"
+                  data-design-text-token="label-md"
+                  >Cost Price (ETB)</label
+                >
+                <input
+                  id="f-cost"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  step="0.01"
+                  placeholder="40.00"
+                  class="w-full h-12 rounded-lg bg-light-surface border border-light-outline-variant px-gutter-md font-body text-body-md text-light-on-surface tabular-nums focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+                />
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <label
+                  for="f-price"
+                  class="font-label text-label-md text-light-on-surface"
+                  data-design-text-token="label-md"
+                  >Selling Price (ETB)</label
+                >
+                <input
+                  id="f-price"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  step="0.01"
+                  placeholder="55.00"
+                  class="w-full h-12 rounded-lg bg-light-surface border border-light-outline-variant px-gutter-md font-body text-body-md text-light-on-surface tabular-nums focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+                />
+              </div>
+            </div>
+            <p
+              id="err-pricing"
+              hidden
+              class="font-body text-label-sm text-error"
+              data-design-text-token="label-sm"
+            >
+              Enter valid cost and selling prices.
+            </p>
+
+            <!-- Calculated Profit Preview -->
+            <div
+              class="rounded bg-light-primary-container px-gutter-md py-gutter-sm flex items-center justify-between"
+            >
+              <span
+                class="font-body text-label-sm text-light-on-primary-container"
+                data-design-text-token="label-sm"
+                >Profit Preview</span
+              >
+              <span
+                id="form-profit-preview"
+                class="font-label text-label-md text-light-primary tabular-nums"
+                data-design-text-token="label-md"
+                >ETB 15.00 / unit (27.3%)</span
+              >
+            </div>
+          </section>
+
+          <!-- Section 4: Inventory -->
+          <section
+            class="rounded-lg bg-light-surface-container-high border border-light-outline-variant p-gutter-md card-surface-shadow flex flex-col gap-gutter-sm"
+          >
+            <h3
+              class="font-title text-label-lg text-light-primary"
+              data-design-text-token="label-lg"
+            >
+              Inventory
+            </h3>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <label
+                  for="f-stock"
+                  class="font-label text-label-md text-light-on-surface"
+                  data-design-text-token="label-md"
+                  >Stock Quantity</label
+                >
+                <input
+                  id="f-stock"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  step="1"
+                  placeholder="24"
+                  class="w-full h-12 rounded-lg bg-light-surface border border-light-outline-variant px-gutter-md font-body text-body-md text-light-on-surface tabular-nums focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+                />
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <label
+                  for="f-unit"
+                  class="font-label text-label-md text-light-on-surface"
+                  data-design-text-token="label-md"
+                  >Measurement Unit</label
+                >
+                <input
+                  id="f-unit"
+                  type="text"
+                  placeholder="bottles, kg, packs"
+                  class="w-full h-12 rounded-lg bg-light-surface border border-light-outline-variant px-gutter-md font-body text-body-md text-light-on-surface focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+                />
+              </div>
+            </div>
+            <p
+              id="err-stock"
+              hidden
+              class="font-body text-label-sm text-error"
+              data-design-text-token="label-sm"
+            >
+              Enter stock quantity and measurement unit.
+            </p>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label
+                for="f-threshold"
+                class="font-label text-label-md text-light-on-surface"
+                data-design-text-token="label-md"
+                >Low-Stock Alert Threshold</label
+              >
+              <input
+                id="f-threshold"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                step="1"
+                placeholder="5"
+                class="w-full h-12 rounded-lg bg-light-surface border border-light-outline-variant px-gutter-md font-body text-body-md text-light-on-surface tabular-nums focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+              />
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label
+                for="f-expiry"
+                class="font-label text-label-md text-light-on-surface"
+                data-design-text-token="label-md"
+                >Expiry Date (optional)</label
+              >
+              <input
+                id="f-expiry"
+                type="date"
+                class="w-full h-12 rounded-lg bg-light-surface border border-light-outline-variant px-gutter-md font-body text-body-md text-light-on-surface tabular-nums focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20"
+              />
+              <p
+                class="font-body text-label-sm text-light-on-surface-variant"
+                data-design-text-token="label-sm"
+              >
+                Leave blank for non-perishable items such as sugar or detergent.
+              </p>
+            </div>
+          </section>
+
+          <button
+            type="submit"
+            class="w-full h-14 rounded-lg bg-light-primary text-light-on-primary font-title text-title-md hover:brightness-110 transition-all duration-state-change"
+          >
+            Save Product
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const statusFilters = ["All", "Low Stock", "Expiring Soon", "Expired"];
+        let categories = [
+          "All Categories",
+          "Beverages",
+          "Dairy",
+          "Bakery",
+          "Snacks",
+          "Grains",
+          "Household",
+        ];
+        const sellingUnitTypes = [
+          { id: "piece", label: "Piece" },
+          { id: "weight", label: "Weight (kg or g)" },
+          { id: "volume", label: "Volume (L or ml)" },
+          { id: "pack", label: "Pack" },
+          { id: "single_from_pack", label: "Single item from a pack" },
+        ];
+
+        let activeStatusFilter = "All";
+        let activeCategory = "All Categories";
+        let searchQuery = "";
+        let syncMode = "synced"; // synced | offline | waiting
+        let totalCatalogCount = 48;
+
+        let products = [
+          {
+            id: "ambo",
+            name: "Ambo Water 1L",
+            category: "Beverages",
+            sellingUnitType: "volume",
+            sellingUnitLabel: "Volume (1L bottle)",
+            itemsPerPack: null,
+            costPrice: 32,
+            sellingPrice: 45,
+            stock: 24,
+            unit: "bottles",
+            threshold: 8,
+            expiry: "2027-03-15",
+            status: "normal",
+            pendingSync: false,
+          },
+          {
+            id: "coca",
+            name: "Coca-Cola 500ml",
+            category: "Beverages",
+            sellingUnitType: "volume",
+            sellingUnitLabel: "Volume (500ml bottle)",
+            itemsPerPack: null,
+            costPrice: 40,
+            sellingPrice: 55,
+            stock: 18,
+            unit: "bottles",
+            threshold: 6,
+            expiry: "2027-02-20",
+            status: "normal",
+            pendingSync: false,
+          },
+          {
+            id: "fanta",
+            name: "Fanta 500ml",
+            category: "Beverages",
+            sellingUnitType: "volume",
+            sellingUnitLabel: "Volume (500ml bottle)",
+            itemsPerPack: null,
+            costPrice: 40,
+            sellingPrice: 55,
+            stock: 12,
+            unit: "bottles",
+            threshold: 6,
+            expiry: "2027-04-12",
+            status: "normal",
+            pendingSync: false,
+          },
+          {
+            id: "milk",
+            name: "Fresh Milk 1L",
+            category: "Dairy",
+            sellingUnitType: "volume",
+            sellingUnitLabel: "Volume (1L bottle)",
+            itemsPerPack: null,
+            costPrice: 95,
+            sellingPrice: 120,
+            stock: 3,
+            unit: "bottles",
+            threshold: 5,
+            expiry: "2026-12-25",
+            status: "low",
+            pendingSync: false,
+          },
+          {
+            id: "macaroni",
+            name: "Macaroni 500g",
+            category: "Grains",
+            sellingUnitType: "pack",
+            sellingUnitLabel: "Pack (500g)",
+            itemsPerPack: null,
+            costPrice: 68,
+            sellingPrice: 85,
+            stock: 30,
+            unit: "packs",
+            threshold: 10,
+            expiry: "2027-08-10",
+            status: "normal",
+            pendingSync: false,
+          },
+          {
+            id: "omo",
+            name: "Omo Detergent 500g",
+            category: "Household",
+            sellingUnitType: "pack",
+            sellingUnitLabel: "Pack (500g)",
+            itemsPerPack: null,
+            costPrice: 112,
+            sellingPrice: 140,
+            stock: 0,
+            unit: "packs",
+            threshold: 5,
+            expiry: "",
+            status: "out",
+            pendingSync: false,
+          },
+          {
+            id: "bread",
+            name: "Sliced White Bread",
+            category: "Bakery",
+            sellingUnitType: "piece",
+            sellingUnitLabel: "Piece (Loaf)",
+            itemsPerPack: null,
+            costPrice: 50,
+            sellingPrice: 65,
+            stock: 4,
+            unit: "loaves",
+            threshold: 5,
+            expiry: "2026-12-20",
+            status: "expired",
+            pendingSync: false,
+          },
+          {
+            id: "sugar",
+            name: "Sugar",
+            category: "Grains",
+            sellingUnitType: "weight",
+            sellingUnitLabel: "Weight (kg)",
+            itemsPerPack: null,
+            costPrice: 78,
+            sellingPrice: 95,
+            stock: 15,
+            unit: "kg",
+            threshold: 5,
+            expiry: "",
+            status: "normal",
+            pendingSync: false,
+          },
+          {
+            id: "sunflower",
+            name: "Sunflower Crisps",
+            category: "Snacks",
+            sellingUnitType: "single_from_pack",
+            sellingUnitLabel: "Single item from a pack (12/pack)",
+            itemsPerPack: 12,
+            costPrice: 24,
+            sellingPrice: 35,
+            stock: 20,
+            unit: "packs",
+            threshold: 6,
+            expiry: "2027-05-05",
+            status: "normal",
+            pendingSync: false,
+          },
+          {
+            id: "yoghurt",
+            name: "Yoghurt 250g",
+            category: "Dairy",
+            sellingUnitType: "piece",
+            sellingUnitLabel: "Piece (250g cup)",
+            itemsPerPack: null,
+            costPrice: 55,
+            sellingPrice: 75,
+            stock: 9,
+            unit: "cups",
+            threshold: 4,
+            expiry: "2026-12-26",
+            status: "expiring",
+            pendingSync: false,
+          },
+        ];
+
+        let activeProductId = null;
+        let editingProductId = null;
+        let selectedSellingUnitType = "piece";
+
+        function formatETB(num) {
+          return (
+            "ETB " +
+            Number(num).toLocaleString("en-US", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })
+          );
+        }
+
+        function formatExpiry(dateStr) {
+          if (!dateStr) return "N/A";
+          const parts = dateStr.split("-");
+          if (parts.length !== 3) return dateStr;
+          const months = [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec",
+          ];
+          const mIdx = parseInt(parts[1], 10) - 1;
+          return (
+            parseInt(parts[2], 10) +
+            " " +
+            (months[mIdx] || parts[1]) +
+            " " +
+            parts[0]
+          );
+        }
+
+        function computeStatus(p) {
+          if (p.stock <= 0) return "out";
+          if (p.expiry) {
+            const today = new Date("2026-12-23T00:00:00");
+            const exp = new Date(p.expiry + "T00:00:00");
+            const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+            if (diffDays < 0) return "expired";
+            if (diffDays <= 7) return "expiring";
+          }
+          if (p.stock <= p.threshold) return "low";
+          return "normal";
+        }
+
+        function getStatusBadge(status) {
+          if (status === "low") {
+            return {
+              text: "Low Stock",
+              cls: "bg-light-tertiary-container text-light-on-tertiary-container",
+            };
+          }
+          if (status === "expiring") {
+            return {
+              text: "Expiring Soon",
+              cls: "bg-mango-orange/25 text-light-on-tertiary-container",
+            };
+          }
+          if (status === "expired") {
+            return { text: "Expired", cls: "bg-error/10 text-error" };
+          }
+          if (status === "out") {
+            return {
+              text: "Out of Stock",
+              cls: "bg-light-surface-container text-error",
+            };
+          }
+          return {
+            text: "Normal",
+            cls: "bg-light-primary-container text-light-on-primary-container",
+          };
+        }
+
+        // Sync Status Pill
+        const syncBtn = document.getElementById("sync-status-btn");
+        const syncIcon = document.getElementById("sync-icon");
+        const syncLabel = document.getElementById("sync-label");
+        const offlineBanner = document.getElementById("offline-banner");
+        const offlineBannerIcon = document.getElementById(
+          "offline-banner-icon",
+        );
+        const offlineBannerText = document.getElementById(
+          "offline-banner-text",
+        );
+
+        function renderSyncState() {
+          if (syncMode === "synced") {
+            syncIcon.textContent = "check_circle";
+            syncIcon.className =
+              "material-symbols-outlined text-light-secondary-container";
+            syncLabel.textContent = "Synced";
+            syncBtn.setAttribute(
+              "aria-label",
+              "Synchronization status: Synced",
+            );
+            offlineBanner.hidden = true;
+          } else if (syncMode === "offline") {
+            syncIcon.textContent = "cloud_off";
+            syncIcon.className = "material-symbols-outlined text-mango-orange";
+            syncLabel.textContent = "Offline";
+            syncBtn.setAttribute(
+              "aria-label",
+              "Synchronization status: Offline",
+            );
+            offlineBannerIcon.textContent = "cloud_off";
+            offlineBannerText.textContent =
+              "Offline mode: product additions, edits, and restocks save on device and sync when online.";
+            offlineBanner.hidden = false;
+          } else {
+            syncIcon.textContent = "sync";
+            syncIcon.className = "material-symbols-outlined text-mango-orange";
+            syncLabel.textContent = "Waiting to sync";
+            syncBtn.setAttribute(
+              "aria-label",
+              "Synchronization status: Waiting to sync",
+            );
+            offlineBannerIcon.textContent = "sync";
+            offlineBannerText.textContent =
+              "Local inventory changes saved on device. Waiting for connection to sync.";
+            offlineBanner.hidden = false;
+          }
+        }
+
+        syncBtn.addEventListener("click", function () {
+          if (syncMode === "synced") syncMode = "offline";
+          else if (syncMode === "offline") syncMode = "waiting";
+          else {
+            syncMode = "synced";
+            products.forEach(function (p) {
+              p.pendingSync = false;
+            });
+          }
+          renderSyncState();
+          renderProducts();
+        });
+
+        // Render Status Filter Chips
+        const statusChipsEl = document.getElementById("status-chips");
+        function renderStatusChips() {
+          statusChipsEl.innerHTML = "";
+          statusFilters.forEach(function (sf) {
+            const active = sf === activeStatusFilter;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.role = "tab";
+            btn.setAttribute("aria-selected", String(active));
+            btn.textContent = sf;
+            btn.className = active
+              ? "px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0"
+              : "px-gutter-md py-1.5 rounded-full bg-light-surface-container-high border border-light-outline-variant text-light-on-surface-variant font-label text-label-md shrink-0 hover:border-light-primary";
+            btn.addEventListener("click", function () {
+              activeStatusFilter = sf;
+              renderStatusChips();
+              renderProducts();
+            });
+            statusChipsEl.appendChild(btn);
+          });
+        }
+
+        // Render Category Chips
+        const categoryChipsEl = document.getElementById("category-chips");
+        function renderCategoryChips() {
+          categoryChipsEl.innerHTML = "";
+          categories.forEach(function (cat) {
+            const active = cat === activeCategory;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.role = "tab";
+            btn.setAttribute("aria-selected", String(active));
+            btn.textContent = cat;
+            btn.className = active
+              ? "px-gutter-md py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm shrink-0"
+              : "px-gutter-md py-1 rounded-full bg-light-surface-container border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm shrink-0 hover:border-light-primary";
+            btn.addEventListener("click", function () {
+              activeCategory = cat;
+              renderCategoryChips();
+              renderProducts();
+            });
+            categoryChipsEl.appendChild(btn);
+          });
+        }
+
+        // Render Alphabetical Product List
+        const productListEl = document.getElementById("product-list");
+        const visibleCountEl = document.getElementById("visible-count");
+        const headerTotalCountEl =
+          document.getElementById("header-total-count");
+        const emptySearchEl = document.getElementById("empty-search-state");
+        const emptyInventoryEl = document.getElementById(
+          "empty-inventory-state",
+        );
+
+        function renderProducts() {
+          headerTotalCountEl.textContent =
+            totalCatalogCount +
+            (totalCatalogCount === 1 ? " Product" : " Products");
+
+          if (products.length === 0) {
+            productListEl.hidden = true;
+            emptySearchEl.hidden = true;
+            emptyInventoryEl.hidden = false;
+            visibleCountEl.textContent = "0 items";
+            return;
+          }
+          emptyInventoryEl.hidden = true;
+
+          const filtered = products
+            .map(function (p) {
+              p.status = computeStatus(p);
+              return p;
+            })
+            .filter(function (p) {
+              const matchCat =
+                activeCategory === "All Categories" ||
+                p.category === activeCategory;
+              const matchQuery =
+                !searchQuery ||
+                p.name.toLowerCase().includes(searchQuery.toLowerCase());
+              let matchStatus = true;
+              if (activeStatusFilter === "Low Stock")
+                matchStatus = p.status === "low";
+              else if (activeStatusFilter === "Expiring Soon")
+                matchStatus = p.status === "expiring";
+              else if (activeStatusFilter === "Expired")
+                matchStatus = p.status === "expired";
+              return matchCat && matchQuery && matchStatus;
+            })
+            .sort(function (a, b) {
+              return a.name.localeCompare(b.name);
+            });
+
+          visibleCountEl.textContent =
+            filtered.length + (filtered.length === 1 ? " item" : " items");
+          productListEl.innerHTML = "";
+
+          if (filtered.length === 0) {
+            productListEl.hidden = true;
+            emptySearchEl.hidden = false;
+            return;
+          }
+          productListEl.hidden = false;
+          emptySearchEl.hidden = true;
+
+          filtered.forEach(function (p) {
+            const badge = getStatusBadge(p.status);
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className =
+              "w-full text-left p-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container-low transition-colors duration-state-change";
+
+            const priceDisplay =
+              p.unit === "kg"
+                ? formatETB(p.sellingPrice) + "/kg"
+                : formatETB(p.sellingPrice);
+            const expiryMeta = p.expiry
+              ? " · Exp: " + formatExpiry(p.expiry)
+              : "";
+            const syncTag = p.pendingSync
+              ? '<span class="px-gutter-xs py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">Pending sync</span>'
+              : "";
+
+            row.innerHTML =
+              '<div class="min-w-0 flex flex-col gap-gutter-xs flex-1">' +
+              '<div class="flex items-center gap-gutter-xs flex-wrap">' +
+              '<p class="font-title text-title-md text-light-on-surface truncate">' +
+              p.name +
+              "</p>" +
+              syncTag +
+              "</div>" +
+              '<p class="font-body text-label-sm text-light-on-surface-variant tabular-nums">' +
+              p.category +
+              " · " +
+              p.stock +
+              " " +
+              p.unit +
+              expiryMeta +
+              "</p>" +
+              '<div class="flex items-center gap-gutter-sm flex-wrap">' +
+              '<span class="font-label text-label-md text-light-primary tabular-nums">' +
+              priceDisplay +
+              "</span>" +
+              '<span class="px-gutter-sm py-0.5 rounded-full font-label text-label-sm ' +
+              badge.cls +
+              '">' +
+              badge.text +
+              "</span>" +
+              "</div>" +
+              "</div>" +
+              '<span class="material-symbols-outlined text-light-on-surface-variant shrink-0" style="font-size: 20px;" aria-hidden="true">chevron_right</span>';
+
+            row.addEventListener("click", function () {
+              openDetails(p.id);
+            });
+            productListEl.appendChild(row);
+          });
+        }
+
+        // Search
+        const searchInput = document.getElementById("product-search");
+        const clearSearchBtn = document.getElementById("clear-search-btn");
+        searchInput.addEventListener("input", function (e) {
+          searchQuery = e.target.value;
+          clearSearchBtn.hidden = !searchQuery;
+          renderProducts();
+        });
+        clearSearchBtn.addEventListener("click", function () {
+          searchInput.value = "";
+          searchQuery = "";
+          clearSearchBtn.hidden = true;
+          renderProducts();
+        });
+
+        // Product Details Panel
+        const detailsView = document.getElementById("details-view");
+        function openDetails(productId) {
+          const p = products.find(function (item) {
+            return item.id === productId;
+          });
+          if (!p) return;
+          activeProductId = p.id;
+          p.status = computeStatus(p);
+          const badge = getStatusBadge(p.status);
+
+          document.getElementById("details-header-name").textContent = p.name;
+          document.getElementById("details-header-cat").textContent =
+            p.category;
+          document.getElementById("details-sync-badge").hidden = !p.pendingSync;
+
+          const statusBadgeEl = document.getElementById("details-status-badge");
+          statusBadgeEl.textContent = badge.text;
+          statusBadgeEl.className =
+            "px-gutter-sm py-0.5 rounded-full font-label text-label-sm " +
+            badge.cls;
+
+          document.getElementById("det-name").textContent = p.name;
+          document.getElementById("det-category").textContent = p.category;
+          document.getElementById("det-selling-unit").textContent =
+            p.sellingUnitLabel;
+          document.getElementById("det-stock").textContent =
+            p.stock + " " + p.unit;
+          document.getElementById("det-expiry").textContent = formatExpiry(
+            p.expiry,
+          );
+
+          const profit = p.sellingPrice - p.costPrice;
+          const margin =
+            p.sellingPrice > 0
+              ? ((profit / p.sellingPrice) * 100).toFixed(1)
+              : "0.0";
+          document.getElementById("det-cost").textContent = formatETB(
+            p.costPrice,
+          );
+          document.getElementById("det-price").textContent = formatETB(
+            p.sellingPrice,
+          );
+          document.getElementById("det-profit").textContent = formatETB(profit);
+          document.getElementById("det-margin").textContent = margin + "%";
+
+          document.getElementById("det-avail-stock").textContent =
+            p.stock + " " + p.unit;
+          document.getElementById("det-threshold").textContent =
+            p.threshold + " " + p.unit;
+          document.getElementById("det-stock-status-text").textContent =
+            badge.text;
+
+          detailsView.hidden = false;
+        }
+
+        document
+          .getElementById("details-back-btn")
+          .addEventListener("click", function () {
+            detailsView.hidden = true;
+          });
+
+        // Restock Modal
+        const restockModal = document.getElementById("restock-modal");
+        const restockQtyInput = document.getElementById("restock-qty-input");
+        const restockNewTotal = document.getElementById("restock-new-total");
+        const restockError = document.getElementById("restock-error");
+
+        function updateRestockPreview() {
+          const p = products.find(function (item) {
+            return item.id === activeProductId;
+          });
+          if (!p) return;
+          const addQty = parseFloat(restockQtyInput.value) || 0;
+          restockNewTotal.textContent =
+            "New stock total: " +
+            (p.stock + Math.max(0, addQty)) +
+            " " +
+            p.unit;
+        }
+
+        document
+          .getElementById("details-restock-btn")
+          .addEventListener("click", function () {
+            const p = products.find(function (item) {
+              return item.id === activeProductId;
+            });
+            if (!p) return;
+            document.getElementById("restock-subtitle").textContent =
+              p.name + " · Current: " + p.stock + " " + p.unit;
+            document.getElementById("restock-unit-label").textContent = p.unit;
+            restockQtyInput.value = "12";
+            restockError.hidden = true;
+            updateRestockPreview();
+            restockModal.hidden = false;
+          });
+
+        restockQtyInput.addEventListener("input", updateRestockPreview);
+        document
+          .getElementById("close-restock-btn")
+          .addEventListener("click", function () {
+            restockModal.hidden = true;
+          });
+
+        document
+          .getElementById("confirm-restock-btn")
+          .addEventListener("click", function () {
+            const p = products.find(function (item) {
+              return item.id === activeProductId;
+            });
+            if (!p) return;
+            const addQty = parseFloat(restockQtyInput.value);
+            if (!addQty || addQty <= 0) {
+              restockError.hidden = false;
+              return;
+            }
+            p.stock += addQty;
+            if (syncMode !== "synced") {
+              p.pendingSync = true;
+              syncMode = "waiting";
+              renderSyncState();
+            }
+            restockModal.hidden = true;
+            openDetails(p.id);
+            renderProducts();
+          });
+
+        // Delete Confirmation Dialog
+        const deleteModal = document.getElementById("delete-modal");
+        document
+          .getElementById("details-delete-btn")
+          .addEventListener("click", function () {
+            const p = products.find(function (item) {
+              return item.id === activeProductId;
+            });
+            if (!p) return;
+            document.getElementById("delete-message").textContent =
+              'Removing "' +
+              p.name +
+              '" hides it from your Sell and Inventory lists. Historical sales records and past receipts will be preserved.';
+            deleteModal.hidden = false;
+          });
+
+        document
+          .getElementById("cancel-delete-btn")
+          .addEventListener("click", function () {
+            deleteModal.hidden = true;
+          });
+
+        document
+          .getElementById("confirm-delete-btn")
+          .addEventListener("click", function () {
+            products = products.filter(function (item) {
+              return item.id !== activeProductId;
+            });
+            totalCatalogCount = Math.max(0, totalCatalogCount - 1);
+            if (syncMode !== "synced") {
+              syncMode = "waiting";
+              renderSyncState();
+            }
+            deleteModal.hidden = true;
+            detailsView.hidden = true;
+            renderProducts();
+          });
+
+        // Add / Edit Product Form
+        const formView = document.getElementById("form-view");
+        const fName = document.getElementById("f-name");
+        const fCategory = document.getElementById("f-category");
+        const fNewCatWrap = document.getElementById("new-category-wrap");
+        const fNewCat = document.getElementById("f-new-category");
+        const fItemsPerPackWrap = document.getElementById(
+          "items-per-pack-wrap",
+        );
+        const fItemsPerPack = document.getElementById("f-items-per-pack");
+        const fCost = document.getElementById("f-cost");
+        const fPrice = document.getElementById("f-price");
+        const fStock = document.getElementById("f-stock");
+        const fUnit = document.getElementById("f-unit");
+        const fThreshold = document.getElementById("f-threshold");
+        const fExpiry = document.getElementById("f-expiry");
+
+        function populateCategorySelect(selectedCat) {
+          fCategory.innerHTML = "";
+          categories.slice(1).forEach(function (c) {
+            const opt = document.createElement("option");
+            opt.value = c;
+            opt.textContent = c;
+            fCategory.appendChild(opt);
+          });
+          const newOpt = document.createElement("option");
+          newOpt.value = "__new__";
+          newOpt.textContent = "+ Create new category...";
+          fCategory.appendChild(newOpt);
+          fCategory.value = selectedCat || categories[1];
+          fNewCatWrap.hidden = fCategory.value !== "__new__";
+        }
+
+        fCategory.addEventListener("change", function () {
+          fNewCatWrap.hidden = fCategory.value !== "__new__";
+        });
+
+        function renderSellingUnitOptions() {
+          const container = document.getElementById("selling-unit-options");
+          container.innerHTML = "";
+          sellingUnitTypes.forEach(function (u) {
+            const active = u.id === selectedSellingUnitType;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = u.label;
+            btn.className =
+              (u.id === "single_from_pack" ? "col-span-2 " : "") +
+              "px-gutter-sm py-2.5 rounded-lg border font-label text-label-sm text-left transition-colors duration-state-change " +
+              (active
+                ? "bg-light-primary text-light-on-primary border-light-primary"
+                : "bg-light-surface border-light-outline-variant text-light-on-surface hover:border-light-primary");
+            btn.addEventListener("click", function () {
+              selectedSellingUnitType = u.id;
+              fItemsPerPackWrap.hidden = u.id !== "single_from_pack";
+              renderSellingUnitOptions();
+            });
+            container.appendChild(btn);
+          });
+          fItemsPerPackWrap.hidden =
+            selectedSellingUnitType !== "single_from_pack";
+        }
+
+        function updateFormProfitPreview() {
+          const cost = parseFloat(fCost.value) || 0;
+          const price = parseFloat(fPrice.value) || 0;
+          const profit = price - cost;
+          const margin =
+            price > 0 ? ((profit / price) * 100).toFixed(1) : "0.0";
+          document.getElementById("form-profit-preview").textContent =
+            formatETB(profit) + " / unit (" + margin + "%)";
+        }
+
+        fCost.addEventListener("input", updateFormProfitPreview);
+        fPrice.addEventListener("input", updateFormProfitPreview);
+
+        function clearFormErrors() {
+          [
+            "err-name",
+            "err-new-category",
+            "err-items-per-pack",
+            "err-pricing",
+            "err-stock",
+          ].forEach(function (id) {
+            document.getElementById(id).hidden = true;
+          });
+        }
+
+        function openForm(productToEdit) {
+          clearFormErrors();
+          if (productToEdit) {
+            editingProductId = productToEdit.id;
+            document.getElementById("form-title").textContent = "Edit Product";
+            fName.value = productToEdit.name;
+            populateCategorySelect(productToEdit.category);
+            selectedSellingUnitType = productToEdit.sellingUnitType || "piece";
+            fItemsPerPack.value = productToEdit.itemsPerPack || 12;
+            fCost.value = productToEdit.costPrice;
+            fPrice.value = productToEdit.sellingPrice;
+            fStock.value = productToEdit.stock;
+            fUnit.value = productToEdit.unit;
+            fThreshold.value = productToEdit.threshold;
+            fExpiry.value = productToEdit.expiry || "";
+          } else {
+            editingProductId = null;
+            document.getElementById("form-title").textContent = "Add Product";
+            fName.value = "";
+            populateCategorySelect("Beverages");
+            selectedSellingUnitType = "piece";
+            fItemsPerPack.value = "12";
+            fCost.value = "";
+            fPrice.value = "";
+            fStock.value = "";
+            fUnit.value = "bottles";
+            fThreshold.value = "5";
+            fExpiry.value = "";
+          }
+          renderSellingUnitOptions();
+          updateFormProfitPreview();
+          formView.hidden = false;
+        }
+
+        document
+          .getElementById("add-product-fab")
+          .addEventListener("click", function () {
+            openForm(null);
+          });
+        document
+          .getElementById("empty-add-btn")
+          .addEventListener("click", function () {
+            openForm(null);
+          });
+        document
+          .getElementById("details-edit-btn")
+          .addEventListener("click", function () {
+            const p = products.find(function (item) {
+              return item.id === activeProductId;
+            });
+            if (p) openForm(p);
+          });
+        document
+          .getElementById("form-back-btn")
+          .addEventListener("click", function () {
+            formView.hidden = true;
+          });
+
+        document
+          .getElementById("product-form")
+          .addEventListener("submit", function (e) {
+            e.preventDefault();
+            clearFormErrors();
+            let valid = true;
+
+            const name = fName.value.trim();
+            if (!name) {
+              document.getElementById("err-name").hidden = false;
+              valid = false;
+            }
+
+            let category = fCategory.value;
+            if (category === "__new__") {
+              const newCat = fNewCat.value.trim();
+              if (!newCat) {
+                document.getElementById("err-new-category").hidden = false;
+                valid = false;
+              } else {
+                category = newCat;
+                if (!categories.includes(newCat)) {
+                  categories.push(newCat);
+                  renderCategoryChips();
+                }
+              }
+            }
+
+            let itemsPerPack = null;
+            if (selectedSellingUnitType === "single_from_pack") {
+              itemsPerPack = parseInt(fItemsPerPack.value, 10);
+              if (!itemsPerPack || itemsPerPack < 2) {
+                document.getElementById("err-items-per-pack").hidden = false;
+                valid = false;
+              }
+            }
+
+            const cost = parseFloat(fCost.value);
+            const price = parseFloat(fPrice.value);
+            if (isNaN(cost) || cost < 0 || isNaN(price) || price <= 0) {
+              document.getElementById("err-pricing").hidden = false;
+              valid = false;
+            }
+
+            const stock = parseFloat(fStock.value);
+            const unit = fUnit.value.trim();
+            if (isNaN(stock) || stock < 0 || !unit) {
+              document.getElementById("err-stock").hidden = false;
+              valid = false;
+            }
+
+            if (!valid) return;
+
+            const threshold = parseInt(fThreshold.value, 10) || 5;
+            const expiry = fExpiry.value || "";
+            const unitMeta = sellingUnitTypes.find(function (u) {
+              return u.id === selectedSellingUnitType;
+            });
+            const sellingUnitLabel =
+              selectedSellingUnitType === "single_from_pack"
+                ? "Single item from a pack (" + itemsPerPack + "/pack)"
+                : unitMeta
+                  ? unitMeta.label
+                  : "Piece";
+            const isPending = syncMode !== "synced";
+
+            if (editingProductId) {
+              const existing = products.find(function (item) {
+                return item.id === editingProductId;
+              });
+              if (existing) {
+                existing.name = name;
+                existing.category = category;
+                existing.sellingUnitType = selectedSellingUnitType;
+                existing.sellingUnitLabel = sellingUnitLabel;
+                existing.itemsPerPack = itemsPerPack;
+                existing.costPrice = cost;
+                existing.sellingPrice = price;
+                existing.stock = stock;
+                existing.unit = unit;
+                existing.threshold = threshold;
+                existing.expiry = expiry;
+                if (isPending) existing.pendingSync = true;
+                openDetails(existing.id);
+              }
+            } else {
+              const newId = "prod_" + Date.now();
+              products.push({
+                id: newId,
+                name: name,
+                category: category,
+                sellingUnitType: selectedSellingUnitType,
+                sellingUnitLabel: sellingUnitLabel,
+                itemsPerPack: itemsPerPack,
+                costPrice: cost,
+                sellingPrice: price,
+                stock: stock,
+                unit: unit,
+                threshold: threshold,
+                expiry: expiry,
+                status: "normal",
+                pendingSync: isPending,
+              });
+              totalCatalogCount += 1;
+            }
+
+            if (isPending) {
+              syncMode = "waiting";
+              renderSyncState();
+            }
+
+            formView.hidden = true;
+            renderProducts();
+          });
+
+        // Init
+        renderSyncState();
+        renderStatusChips();
+        renderCategoryChips();
+        renderProducts();
+      })();
+    </script>
+  </body>
+</html>
