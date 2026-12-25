@@ -1,8 +1,12 @@
 // ignore_for_file: file_names
 
+import 'dart:async';
+
+import 'package:drift/drift.dart' hide Column;
 import 'package:material_ui/material_ui.dart';
 import 'package:ohana/core/navigation/app_navigation.dart';
 import 'package:ohana/core/presentation/widgets/app_bottom_navigation_bar.dart';
+import 'package:ohana/data/local/app_database.dart';
 
 const _forest = Color(0xFF0B3D2E);
 const _orange = Color(0xFFFF9F1C);
@@ -15,8 +19,52 @@ const _orangeContainer = Color(0xFFFFDCBC);
 
 enum _SyncStatus { synced, offline, waiting }
 
+class _HomeSale {
+  const _HomeSale({
+    required this.customer,
+    required this.details,
+    required this.amountSantim,
+    required this.paymentType,
+    required this.date,
+  });
+
+  final String customer;
+  final String details;
+  final int amountSantim;
+  final String paymentType;
+  final DateTime date;
+}
+
+class _HomeData {
+  const _HomeData({
+    required this.shopName,
+    required this.userName,
+    required this.todaySalesSantim,
+    required this.todayProfitSantim,
+    required this.todaySaleCount,
+    required this.lowStockCount,
+    required this.expiringProductCount,
+    required this.creditOwedSantim,
+    required this.creditCustomerCount,
+    required this.recentSales,
+  });
+
+  final String shopName;
+  final String userName;
+  final int todaySalesSantim;
+  final int todayProfitSantim;
+  final int todaySaleCount;
+  final int lowStockCount;
+  final int expiringProductCount;
+  final int creditOwedSantim;
+  final int creditCustomerCount;
+  final List<_HomeSale> recentSales;
+}
+
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, required this.database});
+
+  final AppDatabase database;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -25,6 +73,261 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   _SyncStatus _syncStatus = _SyncStatus.synced;
   bool _showSyncBanner = true;
+  late final StreamSubscription<_HomeData> _dataSubscription;
+  _HomeData? _homeData;
+  Object? _loadError;
+
+  @override
+  void initState() {
+    super.initState();
+    final database = widget.database;
+    final updates = database
+        .customSelect(
+          'SELECT 1',
+          readsFrom: {
+            database.shops,
+            database.users,
+            database.sales,
+            database.saleItems,
+            database.products,
+            database.stockMovements,
+            database.stockBatches,
+            database.customers,
+            database.payments,
+          },
+        )
+        .watch()
+        .asyncMap((_) => _loadHomeData());
+    _dataSubscription = updates.listen(
+      (data) {
+        if (!mounted) return;
+        setState(() {
+          _homeData = data;
+          _loadError = null;
+        });
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!mounted) return;
+        setState(() => _loadError = error);
+      },
+    );
+  }
+
+  Future<_HomeData> _loadHomeData() async {
+    final database = widget.database;
+    final shop = await database.select(database.shops).getSingleOrNull();
+    final users = shop == null
+        ? <User>[]
+        : await (database.select(
+            database.users,
+          )..where((user) => user.shopId.equals(shop.id))).get();
+    final activeUsers = users.where((user) => user.active).toList()
+      ..sort(
+        (first, second) => first.displayName.compareTo(second.displayName),
+      );
+    final products = shop == null
+        ? <Product>[]
+        : await (database.select(database.products)..where(
+                (product) =>
+                    product.shopId.equals(shop.id) &
+                    product.active.equals(true) &
+                    product.deletedAt.isNull(),
+              ))
+              .get();
+    final productIds = products.map((product) => product.id).toSet();
+    final sales = shop == null
+        ? <Sale>[]
+        : await (database.select(
+            database.sales,
+          )..where((sale) => sale.shopId.equals(shop.id))).get();
+    final saleIds = sales.map((sale) => sale.id).toSet();
+    final saleItems = saleIds.isEmpty
+        ? <SaleItem>[]
+        : await (database.select(
+            database.saleItems,
+          )..where((item) => item.saleId.isIn(saleIds))).get();
+    final customers = shop == null
+        ? <Customer>[]
+        : await (database.select(database.customers)..where(
+                (customer) =>
+                    customer.shopId.equals(shop.id) &
+                    customer.deletedAt.isNull(),
+              ))
+              .get();
+    final customerIds = customers.map((customer) => customer.id).toSet();
+    final creditSales = sales
+        .where(
+          (sale) =>
+              sale.paymentMethod.toLowerCase() == 'credit' &&
+              sale.customerId != null &&
+              customerIds.contains(sale.customerId),
+        )
+        .toList();
+    final payments = customerIds.isEmpty
+        ? <Payment>[]
+        : await (database.select(
+            database.payments,
+          )..where((payment) => payment.customerId.isIn(customerIds))).get();
+    final movements = productIds.isEmpty
+        ? <StockMovement>[]
+        : await (database.select(
+            database.stockMovements,
+          )..where((movement) => movement.productId.isIn(productIds))).get();
+    final productBatches = productIds.isEmpty
+        ? <StockBatche>[]
+        : await (database.select(
+            database.stockBatches,
+          )..where((batch) => batch.productId.isIn(productIds))).get();
+
+    final itemsBySale = <String, List<SaleItem>>{};
+    for (final item in saleItems) {
+      itemsBySale.putIfAbsent(item.saleId, () => []).add(item);
+    }
+    final saleAmounts = <String, int>{};
+    final saleProfits = <String, int>{};
+    for (final sale in sales) {
+      final items = itemsBySale[sale.id] ?? const <SaleItem>[];
+      saleAmounts[sale.id] = items.fold<int>(
+        0,
+        (total, item) =>
+            total +
+            _roundRatio(
+              item.quantityInBaseUnits * item.sellingPriceSantimAtSale,
+              item.quantityPerSaleUnitAtSale,
+            ),
+      );
+      saleProfits[sale.id] = items.fold<int>(
+        0,
+        (total, item) =>
+            total +
+            _roundRatio(
+              item.quantityInBaseUnits *
+                  (item.sellingPriceSantimAtSale - item.costPriceSantimAtSale),
+              item.quantityPerSaleUnitAtSale,
+            ),
+      );
+    }
+
+    final today = _dateOnly(DateTime.now());
+    final tomorrow = today.add(const Duration(days: 1));
+    final todaysSales = sales.where((sale) {
+      final soldAt = sale.soldAt.toLocal();
+      return !soldAt.isBefore(today) && soldAt.isBefore(tomorrow);
+    }).toList();
+    var todaySalesSantim = 0;
+    var todayProfitSantim = 0;
+    for (final sale in todaysSales) {
+      todaySalesSantim += saleAmounts[sale.id] ?? 0;
+      todayProfitSantim += saleProfits[sale.id] ?? 0;
+    }
+
+    final stockByProduct = <String, int>{};
+    final stockByBatch = <String, int>{};
+    for (final movement in movements) {
+      stockByProduct.update(
+        movement.productId,
+        (quantity) => quantity + movement.quantityDelta,
+        ifAbsent: () => movement.quantityDelta,
+      );
+      final batchId = movement.batchId;
+      if (batchId != null) {
+        stockByBatch.update(
+          batchId,
+          (quantity) => quantity + movement.quantityDelta,
+          ifAbsent: () => movement.quantityDelta,
+        );
+      }
+    }
+    final lowStockCount = products.where((product) {
+      final stock = stockByProduct[product.id] ?? 0;
+      return stock <= product.reorderThreshold;
+    }).length;
+    final expiringProductIds = <String>{};
+    final lastExpiringDate = today.add(const Duration(days: 7));
+    for (final batch in productBatches) {
+      final expiry = batch.expiryDate?.toLocal();
+      if (expiry == null) continue;
+      final expiryDate = _dateOnly(expiry);
+      final remaining = stockByBatch[batch.id] ?? batch.receivedQuantity;
+      if (remaining > 0 &&
+          !expiryDate.isBefore(today) &&
+          !expiryDate.isAfter(lastExpiringDate)) {
+        expiringProductIds.add(batch.productId);
+      }
+    }
+
+    final creditByCustomer = <String, int>{};
+    for (final sale in creditSales) {
+      final customerId = sale.customerId!;
+      creditByCustomer.update(
+        customerId,
+        (total) => total + (saleAmounts[sale.id] ?? 0),
+        ifAbsent: () => saleAmounts[sale.id] ?? 0,
+      );
+    }
+    final paymentsByCustomer = <String, int>{};
+    for (final payment in payments) {
+      paymentsByCustomer.update(
+        payment.customerId,
+        (total) => total + payment.amountSantim,
+        ifAbsent: () => payment.amountSantim,
+      );
+    }
+    var creditOwedSantim = 0;
+    var creditCustomerCount = 0;
+    for (final customer in customers) {
+      final balance =
+          (creditByCustomer[customer.id] ?? 0) -
+          (paymentsByCustomer[customer.id] ?? 0);
+      if (balance > 0) {
+        creditOwedSantim += balance;
+        creditCustomerCount++;
+      }
+    }
+
+    final customerNames = {
+      for (final customer in customers) customer.id: customer.name,
+    };
+    final userNames = {for (final user in users) user.id: user.displayName};
+    final recentSales = sales.map((sale) {
+      final date = sale.soldAt.toLocal();
+      final paymentType = sale.paymentMethod.toLowerCase() == 'cash'
+          ? 'Cash'
+          : 'Credit';
+      final customerName = sale.customerId == null
+          ? 'Walk-in Customer'
+          : customerNames[sale.customerId] ?? 'Credit Customer';
+      final userName = userNames[sale.userId] ?? 'Unknown user';
+      return _HomeSale(
+        customer: customerName,
+        details: '${_formatHomeSaleDate(date, today)} · $userName',
+        amountSantim: saleAmounts[sale.id] ?? 0,
+        paymentType: paymentType,
+        date: date,
+      );
+    }).toList()..sort((first, second) => second.date.compareTo(first.date));
+
+    return _HomeData(
+      shopName: shop?.name ?? 'Grocery Shop',
+      userName: activeUsers.isEmpty
+          ? 'Shopkeeper'
+          : activeUsers.first.displayName,
+      todaySalesSantim: todaySalesSantim,
+      todayProfitSantim: todayProfitSantim,
+      todaySaleCount: todaysSales.length,
+      lowStockCount: lowStockCount,
+      expiringProductCount: expiringProductIds.length,
+      creditOwedSantim: creditOwedSantim,
+      creditCustomerCount: creditCustomerCount,
+      recentSales: recentSales.take(3).toList(),
+    );
+  }
+
+  @override
+  void dispose() {
+    unawaited(_dataSubscription.cancel());
+    super.dispose();
+  }
 
   void _cycleSyncStatus() {
     setState(() {
@@ -44,6 +347,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final data = _homeData;
     return Scaffold(
       backgroundColor: _cream,
       body: Center(
@@ -51,32 +355,47 @@ class _HomePageState extends State<HomePage> {
           constraints: const BoxConstraints(maxWidth: 448),
           child: Column(
             children: [
-              _buildHeader(),
+              _buildHeader(data),
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_syncStatus != _SyncStatus.synced &&
-                          _showSyncBanner) ...[
-                        _buildSyncBanner(),
-                        const SizedBox(height: 16),
-                      ],
-                      _buildPerformanceCard(),
-                      const SizedBox(height: 16),
-                      _buildNewSaleButton(),
-                      const SizedBox(height: 16),
-                      _buildQuickActions(),
-                      const SizedBox(height: 16),
-                      _buildInventoryAlerts(),
-                      const SizedBox(height: 16),
-                      _buildCreditCard(),
-                      const SizedBox(height: 16),
-                      _buildRecentSales(),
-                    ],
-                  ),
-                ),
+                child: _loadError != null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            'Could not load dashboard data: $_loadError',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: _mutedInk),
+                          ),
+                        ),
+                      )
+                    : data == null
+                    ? const Center(
+                        child: CircularProgressIndicator(color: _forest),
+                      )
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_syncStatus != _SyncStatus.synced &&
+                                _showSyncBanner) ...[
+                              _buildSyncBanner(),
+                              const SizedBox(height: 16),
+                            ],
+                            _buildPerformanceCard(data),
+                            const SizedBox(height: 16),
+                            _buildNewSaleButton(),
+                            const SizedBox(height: 16),
+                            _buildQuickActions(),
+                            const SizedBox(height: 16),
+                            _buildInventoryAlerts(data),
+                            const SizedBox(height: 16),
+                            _buildCreditCard(data),
+                            const SizedBox(height: 16),
+                            _buildRecentSales(data),
+                          ],
+                        ),
+                      ),
               ),
               AppBottomNavigationBar(
                 selectedDestination: AppDestination.home,
@@ -90,7 +409,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(_HomeData? data) {
     final syncLabel = switch (_syncStatus) {
       _SyncStatus.synced => 'Synced',
       _SyncStatus.offline => 'Offline',
@@ -115,33 +434,33 @@ class _HomePageState extends State<HomePage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Good morning, Dawit',
-                  style: TextStyle(
+                  '${_greeting()}, ${data?.userName ?? 'Shopkeeper'}',
+                  style: const TextStyle(
                     color: _mint,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
-                  'Abebe Mini Market',
+                  data?.shopName ?? 'Grocery Shop',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
-                  'Tuesday, 22 December 2026',
-                  style: TextStyle(
+                  _formatHeaderDate(DateTime.now()),
+                  style: const TextStyle(
                     color: Color(0xCCCAFCE5),
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -276,7 +595,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildPerformanceCard() {
+  Widget _buildPerformanceCard(_HomeData data) {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -312,12 +631,50 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           const SizedBox(height: 16),
+          if (data.todaySaleCount == 0) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.receipt_long_outlined, color: _mint, size: 22),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'No sales recorded today',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          'Daily totals will appear after the first sale.',
+                          style: TextStyle(
+                            color: Color(0xCCFFFFFF),
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           Row(
             children: [
               Expanded(
                 child: _metricColumn(
                   label: 'Total Sales',
-                  value: 'ETB 8,450.00',
+                  value: _formatMoney(data.todaySalesSantim),
                 ),
               ),
               Container(
@@ -329,7 +686,7 @@ class _HomePageState extends State<HomePage> {
               Expanded(
                 child: _metricColumn(
                   label: 'Net Profit',
-                  value: 'ETB 1,275.00',
+                  value: _formatMoney(data.todayProfitSantim),
                 ),
               ),
             ],
@@ -337,7 +694,7 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 16),
           Container(height: 1, color: Colors.white.withValues(alpha: 0.15)),
           const SizedBox(height: 16),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
@@ -349,8 +706,8 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
               Text(
-                '24',
-                style: TextStyle(
+                '${data.todaySaleCount}',
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -492,7 +849,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildInventoryAlerts() {
+  Widget _buildInventoryAlerts(_HomeData data) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -504,15 +861,17 @@ class _HomePageState extends State<HomePage> {
               _alertRow(
                 icon: Icons.warning_amber_rounded,
                 title: 'Low Stock',
-                subtitle: '5 products',
-                count: '5',
+                subtitle:
+                    '${data.lowStockCount} ${data.lowStockCount == 1 ? 'product' : 'products'}',
+                count: '${data.lowStockCount}',
               ),
               const Divider(height: 1, color: _outline),
               _alertRow(
                 icon: Icons.event_busy_outlined,
                 title: 'Expiring Soon',
-                subtitle: '3 products',
-                count: '3',
+                subtitle:
+                    '${data.expiringProductCount} ${data.expiringProductCount == 1 ? 'product' : 'products'}',
+                count: '${data.expiringProductCount}',
               ),
             ],
           ),
@@ -589,20 +948,20 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildCreditCard() {
+  Widget _buildCreditCard(_HomeData data) {
     return _card(
       color: const Color(0xFFF2F1EB),
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Row(
+          Row(
             children: [
-              Expanded(child: _SectionHeading('Outstanding Credit')),
-              SizedBox(width: 8),
+              const Expanded(child: _SectionHeading('Outstanding Credit')),
+              const SizedBox(width: 8),
               Text(
-                '8 customers',
-                style: TextStyle(
+                '${data.creditCustomerCount} ${data.creditCustomerCount == 1 ? 'customer' : 'customers'}',
+                style: const TextStyle(
                   color: _mutedInk,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -616,13 +975,13 @@ class _HomePageState extends State<HomePage> {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              const Flexible(
+              Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'ETB 12,750.00',
-                    style: TextStyle(
+                    _formatMoney(data.creditOwedSantim),
+                    style: const TextStyle(
                       color: _ink,
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
@@ -652,7 +1011,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildRecentSales() {
+  Widget _buildRecentSales(_HomeData data) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -676,31 +1035,36 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 8),
         _card(
-          child: Column(
-            children: [
-              _saleRow(
-                customer: 'Walk-in Customer',
-                details: '10:42 AM · Dawit',
-                amount: 'ETB 850.00',
-                paymentType: 'Cash',
-                pending: _syncStatus != _SyncStatus.synced,
-              ),
-              const Divider(height: 1, color: _outline),
-              _saleRow(
-                customer: 'Abebe',
-                details: '10:18 AM · Selam',
-                amount: 'ETB 1,250.00',
-                paymentType: 'Credit',
-              ),
-              const Divider(height: 1, color: _outline),
-              _saleRow(
-                customer: 'Walk-in Customer',
-                details: '9:56 AM · Dawit',
-                amount: 'ETB 420.00',
-                paymentType: 'Cash',
-              ),
-            ],
-          ),
+          child: data.recentSales.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text(
+                    'No sales recorded yet.',
+                    style: TextStyle(color: _mutedInk, fontSize: 13),
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (
+                      var index = 0;
+                      index < data.recentSales.length;
+                      index++
+                    ) ...[
+                      _saleRow(
+                        customer: data.recentSales[index].customer,
+                        details: data.recentSales[index].details,
+                        amount: _formatMoney(
+                          data.recentSales[index].amountSantim,
+                        ),
+                        paymentType: data.recentSales[index].paymentType,
+                        pending:
+                            index == 0 && _syncStatus != _SyncStatus.synced,
+                      ),
+                      if (index != data.recentSales.length - 1)
+                        const Divider(height: 1, color: _outline),
+                    ],
+                  ],
+                ),
         ),
       ],
     );
@@ -846,4 +1210,83 @@ class _SectionHeading extends StatelessWidget {
       ),
     );
   }
+}
+
+DateTime _dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
+
+int _roundRatio(int numerator, int denominator) {
+  if (denominator <= 0) {
+    throw ArgumentError.value(denominator, 'denominator', 'Must be positive.');
+  }
+  final halfDenominator = denominator ~/ 2;
+  return numerator < 0
+      ? -((-numerator + halfDenominator) ~/ denominator)
+      : (numerator + halfDenominator) ~/ denominator;
+}
+
+String _formatMoney(int santim) {
+  final isNegative = santim < 0;
+  final absoluteSantim = santim.abs();
+  final birr = absoluteSantim ~/ 100;
+  final grouped = birr.toString().replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+  return 'ETB ${isNegative ? '-' : ''}$grouped.${(absoluteSantim % 100).toString().padLeft(2, '0')}';
+}
+
+String _greeting() {
+  final hour = DateTime.now().hour;
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+String _formatHeaderDate(DateTime date) {
+  const weekdays = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+  const months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  return '${weekdays[date.weekday - 1]}, ${date.day} ${months[date.month - 1]} ${date.year}';
+}
+
+String _formatHomeSaleDate(DateTime date, DateTime today) {
+  final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
+  final minute = date.minute.toString().padLeft(2, '0');
+  final time = '$hour:$minute ${date.hour < 12 ? 'AM' : 'PM'}';
+  if (_dateOnly(date) == today) return time;
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return '$time · ${date.day} ${months[date.month - 1]}';
 }

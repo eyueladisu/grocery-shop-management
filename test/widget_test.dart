@@ -111,14 +111,17 @@ void main() {
     final database = await createSeededDatabase();
     addTearDown(database.close);
     await tester.pumpWidget(MyApp(database: database));
+    await tester.pumpAndSettle();
 
     expect(find.byType(HomePage), findsOneWidget);
     expect(find.text('Abebe Mini Market'), findsOneWidget);
     expect(find.text("Today's Performance"), findsOneWidget);
-    expect(find.text('ETB 8,450.00'), findsOneWidget);
+    expect(find.text('No sales recorded today'), findsOneWidget);
+    expect(find.text('ETB 0.00'), findsNWidgets(3));
     expect(find.text('Inventory Alerts'), findsOneWidget);
     expect(find.text('Outstanding Credit'), findsOneWidget);
     expect(find.text('Recent Sales'), findsOneWidget);
+    expect(find.text('No sales recorded yet.'), findsOneWidget);
 
     await tester.tap(find.text('Sell'));
     await tester.pumpAndSettle();
@@ -138,7 +141,157 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Pending'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+    'home dashboard calculates sales, profit, credit, and recent sales',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final database = await createSeededDatabase();
+      addTearDown(database.close);
+      final now = DateTime.now();
+      final customer = await (database.select(
+        database.customers,
+      )..where((row) => row.name.equals('Abebe Kebede'))).getSingle();
+      await addReportSale(
+        database,
+        soldAt: now,
+        productName: 'Ambo Water 1L',
+        quantity: 2,
+        sellingPriceSantim: 1000,
+        costPriceSantim: 650,
+      );
+      await addReportSale(
+        database,
+        soldAt: now,
+        productName: 'Sugar',
+        quantity: 1,
+        sellingPriceSantim: 1500,
+        costPriceSantim: 900,
+        paymentMethod: 'credit',
+      );
+      await addReportSale(
+        database,
+        soldAt: now.subtract(const Duration(days: 1)),
+        productName: 'Macaroni 500g',
+        quantity: 2,
+        sellingPriceSantim: 1000,
+        costPriceSantim: 500,
+      );
+      final user = await database.select(database.users).getSingle();
+      await database
+          .into(database.payments)
+          .insert(
+            PaymentsCompanion.insert(
+              customerId: customer.id,
+              amountSantim: 500,
+              paidAt: now,
+              userId: user.id,
+            ),
+          );
+
+      final products =
+          await (database.select(database.products)..where(
+                (row) => row.active.equals(true) & row.deletedAt.isNull(),
+              ))
+              .get();
+      final movements = await database.select(database.stockMovements).get();
+      final stockByProduct = <String, int>{};
+      for (final movement in movements) {
+        stockByProduct.update(
+          movement.productId,
+          (quantity) => quantity + movement.quantityDelta,
+          ifAbsent: () => movement.quantityDelta,
+        );
+      }
+      final lowStockCount = products
+          .where(
+            (product) =>
+                (stockByProduct[product.id] ?? 0) <= product.reorderThreshold,
+          )
+          .length;
+      final batches = await database.select(database.stockBatches).get();
+      final stockByBatch = <String, int>{};
+      for (final movement in movements) {
+        final batchId = movement.batchId;
+        if (batchId != null) {
+          stockByBatch.update(
+            batchId,
+            (quantity) => quantity + movement.quantityDelta,
+            ifAbsent: () => movement.quantityDelta,
+          );
+        }
+      }
+      final today = DateTime(now.year, now.month, now.day);
+      final expiringProductIds = <String>{};
+      for (final batch in batches) {
+        final expiry = batch.expiryDate?.toLocal();
+        if (expiry == null) continue;
+        final expiryDate = DateTime(expiry.year, expiry.month, expiry.day);
+        if ((stockByBatch[batch.id] ?? batch.receivedQuantity) > 0 &&
+            !expiryDate.isBefore(today) &&
+            !expiryDate.isAfter(today.add(const Duration(days: 7)))) {
+          expiringProductIds.add(batch.productId);
+        }
+      }
+
+      await tester.pumpWidget(MaterialApp(home: HomePage(database: database)));
+      await tester.pumpAndSettle();
+      expect(find.text('ETB 35.00'), findsOneWidget);
+      expect(find.text('ETB 13.00'), findsOneWidget);
+      expect(find.text('2'), findsWidgets);
+      expect(find.text('ETB 10.00'), findsOneWidget);
+      expect(
+        find.text(
+          '$lowStockCount ${lowStockCount == 1 ? 'product' : 'products'}',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          '${expiringProductIds.length} ${expiringProductIds.length == 1 ? 'product' : 'products'}',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Walk-in Customer'), findsWidgets);
+      expect(find.text('Abebe Kebede'), findsOneWidget);
+      expect(find.text('ETB 20.00'), findsWidgets);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('home dashboard refreshes when a sale is added', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final database = await createSeededDatabase();
+    addTearDown(database.close);
+    await tester.pumpWidget(MaterialApp(home: HomePage(database: database)));
+    await tester.pumpAndSettle();
+    expect(find.text('No sales recorded today'), findsOneWidget);
+
+    await addReportSale(
+      database,
+      soldAt: DateTime.now(),
+      productName: 'Ambo Water 1L',
+      quantity: 1,
+      sellingPriceSantim: 1200,
+      costPriceSantim: 800,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('ETB 12.00'), findsWidgets);
+    expect(find.text('1'), findsWidgets);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets(

@@ -31,7 +31,8 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       initialRoute: AppNavigation.homeRoute,
       routes: {
-        AppNavigation.homeRoute: (_) => const HomePage(),
+        AppNavigation.homeRoute: (_) =>
+            HomePage(database: database ?? appDatabase),
         AppNavigation.sellRoute: (_) =>
             SellScreen(database: database ?? appDatabase),
         AppNavigation.productsRoute: (_) =>
