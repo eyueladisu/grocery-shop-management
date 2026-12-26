@@ -6,7 +6,9 @@ import 'package:drift/drift.dart' hide Column;
 import 'package:material_ui/material_ui.dart';
 import 'package:ohana/core/navigation/app_navigation.dart';
 import 'package:ohana/core/presentation/widgets/app_bottom_navigation_bar.dart';
+import 'package:ohana/core/presentation/widgets/app_sync_status_pill.dart';
 import 'package:ohana/data/local/app_database.dart';
+import 'package:ohana/features/sync/data/sync_service.dart';
 
 const _forest = Color(0xFF0B3D2E);
 const _orange = Color(0xFFFF9F1C);
@@ -16,8 +18,6 @@ const _mutedInk = Color(0xFF414944);
 const _outline = Color(0xFFDCE4DF);
 const _mint = Color(0xFFCAFCE5);
 const _orangeContainer = Color(0xFFFFDCBC);
-
-enum _SyncStatus { synced, offline, waiting }
 
 class _HomeSale {
   const _HomeSale({
@@ -71,8 +71,8 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  _SyncStatus _syncStatus = _SyncStatus.synced;
-  bool _showSyncBanner = true;
+  late final SyncService _syncService = SyncService(database: widget.database);
+  bool _isSyncing = false;
   late final StreamSubscription<_HomeData> _dataSubscription;
   _HomeData? _homeData;
   Object? _loadError;
@@ -326,15 +326,36 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     unawaited(_dataSubscription.cancel());
+    unawaited(_syncService.close());
     super.dispose();
   }
 
-  void _cycleSyncStatus() {
-    setState(() {
-      _syncStatus = _SyncStatus
-          .values[(_syncStatus.index + 1) % _SyncStatus.values.length];
-      _showSyncBanner = _syncStatus != _SyncStatus.synced;
-    });
+  Future<void> _syncNow() async {
+    if (_isSyncing) return;
+    setState(() => _isSyncing = true);
+    try {
+      final result = await _syncService.syncNow();
+      if (!mounted) return;
+      final message = result.sessionExpired
+          ? 'Sign in to sync. Offline sales remain available.'
+          : result.conflicts.isNotEmpty
+          ? 'Product edit conflict needs review: ${result.conflicts.join(', ')}'
+          : result.errors.isNotEmpty
+          ? 'Some records are still waiting: ${result.errors.join(', ')}'
+          : result.acknowledged > 0
+          ? 'Synced ${result.acknowledged} records.'
+          : 'There are no records waiting to sync.';
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    } on SyncException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error.message)));
+    } finally {
+      if (mounted) setState(() => _isSyncing = false);
+    }
   }
 
   void _openProducts({String status = 'All', bool addForm = false}) {
@@ -351,6 +372,10 @@ class _HomePageState extends State<HomePage> {
       (route) => route.settings.name == AppNavigation.homeRoute,
       arguments: 'allSales',
     );
+  }
+
+  void _openLogin() {
+    Navigator.of(context).pushNamed(AppNavigation.loginRoute);
   }
 
   @override
@@ -385,11 +410,6 @@ class _HomePageState extends State<HomePage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (_syncStatus != _SyncStatus.synced &&
-                                _showSyncBanner) ...[
-                              _buildSyncBanner(),
-                              const SizedBox(height: 16),
-                            ],
                             _buildPerformanceCard(data),
                             const SizedBox(height: 16),
                             _buildNewSaleButton(),
@@ -418,18 +438,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildHeader(_HomeData? data) {
-    final syncLabel = switch (_syncStatus) {
-      _SyncStatus.synced => 'Synced',
-      _SyncStatus.offline => 'Offline',
-      _SyncStatus.waiting => 'Waiting to sync',
-    };
-    final syncIcon = switch (_syncStatus) {
-      _SyncStatus.synced => Icons.check_circle,
-      _SyncStatus.offline => Icons.cloud_off,
-      _SyncStatus.waiting => Icons.sync,
-    };
-    final syncIconColor = _syncStatus == _SyncStatus.synced ? _mint : _orange;
-
     return Container(
       width: double.infinity,
       color: _forest,
@@ -483,35 +491,31 @@ class _HomePageState extends State<HomePage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                InkWell(
-                  onTap: _cycleSyncStatus,
-                  borderRadius: BorderRadius.circular(30),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(syncIcon, size: 15, color: syncIconColor),
-                        const SizedBox(width: 4),
-                        Text(
-                          syncLabel,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
+                AppSyncStatusPill(
+                  database: widget.database,
+                  onTap: _isSyncing ? null : () => unawaited(_syncNow()),
+                ),
+                const SizedBox(width: 8),
+                Tooltip(
+                  message: 'Sign in',
+                  child: InkWell(
+                    onTap: _openLogin,
+                    borderRadius: BorderRadius.circular(30),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.2),
                         ),
-                      ],
+                      ),
+                      child: const Icon(
+                        Icons.login_outlined,
+                        color: Colors.white,
+                        size: 19,
+                      ),
                     ),
                   ),
                 ),
@@ -540,48 +544,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSyncBanner() {
-    final isOffline = _syncStatus == _SyncStatus.offline;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: _orangeContainer,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _orange.withValues(alpha: 0.4)),
-        boxShadow: _cardShadow,
-      ),
-      child: Row(
-        children: [
-          Icon(
-            isOffline ? Icons.cloud_off : Icons.sync,
-            color: const Color(0xFF2C1700),
-            size: 18,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              isOffline
-                  ? 'Locally saved transactions will synchronize when connectivity returns.'
-                  : '1 local transaction awaiting synchronization.',
-              style: const TextStyle(
-                color: Color(0xFF2C1700),
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                height: 1.35,
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Dismiss banner',
-            onPressed: () => setState(() => _showSyncBanner = false),
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.close, size: 16, color: Color(0xFF2C1700)),
           ),
         ],
       ),
@@ -1059,8 +1021,6 @@ class _HomePageState extends State<HomePage> {
                           data.recentSales[index].amountSantim,
                         ),
                         paymentType: data.recentSales[index].paymentType,
-                        pending:
-                            index == 0 && _syncStatus != _SyncStatus.synced,
                       ),
                       if (index != data.recentSales.length - 1)
                         const Divider(height: 1, color: _outline),

@@ -23,7 +23,7 @@ const _orangeContainer = Color(0xFFFFDCBC);
 const _orangeInk = Color(0xFF2C1700);
 const _error = Color(0xFFBA1A1A);
 
-enum _SyncStatus { synced, offline, waiting }
+enum _SyncStatus { synced, waiting }
 
 enum _ProductStatus { normal, low, expired }
 
@@ -695,23 +695,13 @@ class _SellScreenState extends State<SellScreen> {
   }
 
   Widget _buildProductsHeader() {
-    final (label, icon, iconColor) = switch (_syncStatus) {
-      _SyncStatus.synced => ('Synced', Icons.check_circle, _mint),
-      _SyncStatus.offline => ('Offline', Icons.cloud_off, _orange),
-      _SyncStatus.waiting => ('Waiting to sync', Icons.sync, _orange),
-    };
     return AppScreenHeader(
       title: 'Sell',
       subtitle: _shopName,
       bottomPadding: 24,
       subtitleGap: 0,
       subtitleFontWeight: FontWeight.w600,
-      trailing: AppSyncStatusPill(
-        label: label,
-        icon: icon,
-        iconColor: iconColor,
-        onTap: _cycleSyncStatus,
-      ),
+      trailing: AppSyncStatusPill(database: widget.database),
     );
   }
 
@@ -1898,13 +1888,6 @@ class _SellScreenState extends State<SellScreen> {
     AppNavigation.goTo(context, destination);
   }
 
-  void _cycleSyncStatus() {
-    setState(() {
-      _syncStatus = _SyncStatus
-          .values[(_syncStatus.index + 1) % _SyncStatus.values.length];
-    });
-  }
-
   void _openUnitSelector(_SellProduct product) {
     var selectedUnitIndex = 0;
     var quantity = 1;
@@ -2594,12 +2577,8 @@ class _SellScreenState extends State<SellScreen> {
         _salePaymentLabel = paymentLabel;
         _saleChangeSantim = changeSantim;
         _saleTotalSantim = totalSantim;
-        if (_syncStatus == _SyncStatus.synced) {
-          _saleSyncLabel = 'Synced';
-        } else {
-          _syncStatus = _SyncStatus.waiting;
-          _saleSyncLabel = 'Waiting to sync';
-        }
+        _syncStatus = _SyncStatus.waiting;
+        _saleSyncLabel = 'Waiting to sync';
         _view = _SellView.success;
       });
       await _loadSaleData();

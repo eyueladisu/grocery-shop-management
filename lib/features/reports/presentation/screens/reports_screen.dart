@@ -6,7 +6,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:ohana/core/navigation/app_navigation.dart';
 import 'package:ohana/core/presentation/widgets/app_bottom_navigation_bar.dart';
-import 'package:ohana/core/presentation/widgets/app_offline_notice.dart';
 import 'package:ohana/core/presentation/widgets/app_screen_header.dart';
 import 'package:ohana/core/presentation/widgets/app_sync_status_pill.dart';
 import 'package:ohana/data/local/app_database.dart';
@@ -29,8 +28,6 @@ enum _ReportPeriod { today, week, month, custom }
 enum _SalesDateFilter { all, today, week, month }
 
 enum _SalesPaymentFilter { all, cash, credit }
-
-enum _ReportSyncStatus { synced, offline, waiting }
 
 class _ChartPoint {
   const _ChartPoint({
@@ -171,7 +168,6 @@ class ReportsScreen extends StatefulWidget {
 class _ReportsScreenState extends State<ReportsScreen> {
   static const _periods = _ReportPeriod.values;
   _ReportPeriod _activePeriod = _ReportPeriod.week;
-  _ReportSyncStatus _syncStatus = _ReportSyncStatus.synced;
   late final StreamSubscription<_ReportSnapshot> _reportSubscription;
   _ReportSnapshot? _reportSnapshot;
   Object? _reportError;
@@ -578,8 +574,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
           child: Column(
             children: [
               _showAllSales ? _buildAllSalesHeader() : _buildHeader(),
-              if (_syncStatus != _ReportSyncStatus.synced)
-                _buildOfflineBanner(),
               if (!_showAllSales) _buildPeriodSelector(),
               Expanded(
                 child: _reportError != null
@@ -619,21 +613,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Widget _buildHeader() {
-    final (label, icon, iconColor) = switch (_syncStatus) {
-      _ReportSyncStatus.synced => ('Synced', Icons.check_circle, _mint),
-      _ReportSyncStatus.offline => ('Offline', Icons.cloud_off, _orange),
-      _ReportSyncStatus.waiting => ('Waiting to sync', Icons.sync, _orange),
-    };
-
     return AppScreenHeader(
       title: 'Reports',
       subtitle: 'Abebe Mini Market · Shared activity',
       subtitleFontSize: 11,
       trailing: AppSyncStatusPill(
-        label: label,
-        icon: icon,
-        iconColor: iconColor,
-        onTap: _cycleSyncStatus,
+        database: widget.database,
         horizontalPadding: 10,
         verticalPadding: 7,
         iconGap: 5,
@@ -849,22 +834,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildOfflineBanner() {
-    final offline = _syncStatus == _ReportSyncStatus.offline;
-    return AppOfflineNotice(
-      icon: offline ? Icons.cloud_off : Icons.sync,
-      message: offline
-          ? 'Offline mode: reports reflect this device only and may not yet include sales recorded on another device.'
-          : 'Local transactions waiting to sync. Totals may update once synced with the other shop device.',
-      margin: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-      borderRadius: 16,
-      fontSize: 10,
-      fontWeight: FontWeight.normal,
-      borderOpacity: 0.45,
     );
   }
 
@@ -1593,16 +1562,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ),
       ),
     );
-  }
-
-  void _cycleSyncStatus() {
-    setState(() {
-      _syncStatus = switch (_syncStatus) {
-        _ReportSyncStatus.synced => _ReportSyncStatus.offline,
-        _ReportSyncStatus.offline => _ReportSyncStatus.waiting,
-        _ReportSyncStatus.waiting => _ReportSyncStatus.synced,
-      };
-    });
   }
 
   static String _periodLabel(_ReportPeriod period) => switch (period) {

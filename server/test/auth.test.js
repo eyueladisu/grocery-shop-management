@@ -15,6 +15,7 @@ const fakePool = {
         {
           id: 'd104b13c-10b3-4c50-8f04-233c7e7ae155',
           shop_id: '5eecf74a-69d1-49a5-82a8-574f2a2de366',
+          shop_name: 'Primary Shop',
           display_name: 'Shop User',
           phone: '+251911223344',
           password_hash: passwordHash,
@@ -51,6 +52,7 @@ test('valid login returns a signed token and shop identity', async () => {
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.user.id, 'd104b13c-10b3-4c50-8f04-233c7e7ae155');
+  assert.equal(body.user.shopName, 'Primary Shop');
   assert.equal(
     jwt.verify(body.accessToken, secret).shopId,
     '5eecf74a-69d1-49a5-82a8-574f2a2de366',

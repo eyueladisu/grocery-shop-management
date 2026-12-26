@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import jwt from 'jsonwebtoken';
 import { normalizePhone } from './phone.js';
+import { syncShop } from './sync.js';
 
 export function createApp({ pool, jwtSecret }) {
   if (!pool || !jwtSecret) {
@@ -12,7 +13,7 @@ export function createApp({ pool, jwtSecret }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
-  app.use(express.json({ limit: '32kb' }));
+  app.use(express.json({ limit: '1mb' }));
 
   app.get('/healthz', (_request, response) => {
     response.json({ status: 'ok' });
@@ -29,9 +30,11 @@ export function createApp({ pool, jwtSecret }) {
 
     try {
       const result = await pool.query(
-        `SELECT id, shop_id, display_name, phone, password_hash
+        `SELECT users.id, users.shop_id, users.display_name, users.phone,
+                users.password_hash, shops.name AS shop_name
          FROM users
-         WHERE phone = $1 AND active = TRUE`,
+         JOIN shops ON shops.id = users.shop_id
+         WHERE users.phone = $1 AND users.active = TRUE`,
         [phone],
       );
       const user = result.rows[0];
@@ -56,10 +59,47 @@ export function createApp({ pool, jwtSecret }) {
         user: {
           id: user.id,
           shopId: user.shop_id,
+          shopName: user.shop_name,
           displayName: user.display_name,
           phone: user.phone,
         },
       });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post('/api/sync', async (request, response, next) => {
+    const authorization = request.get('authorization') ?? '';
+    const [scheme, token] = authorization.split(' ');
+    if (scheme !== 'Bearer' || !token) {
+      response.status(401).json({ error: 'login_required' });
+      return;
+    }
+
+    let user;
+    try {
+      user = jwt.verify(token, jwtSecret);
+    } catch {
+      response.status(401).json({ error: 'login_required' });
+      return;
+    }
+    if (
+      typeof user !== 'object' ||
+      typeof user.sub !== 'string' ||
+      typeof user.shopId !== 'string'
+    ) {
+      response.status(401).json({ error: 'login_required' });
+      return;
+    }
+
+    try {
+      const result = await syncShop(
+        pool,
+        { userId: user.sub, shopId: user.shopId },
+        request.body,
+      );
+      response.status(result.status).json(result.body);
     } catch (error) {
       next(error);
     }

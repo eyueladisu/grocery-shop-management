@@ -1,0 +1,495 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:http/http.dart' as http;
+import 'package:ohana/data/local/app_database.dart';
+import 'package:ohana/features/auth/data/auth_session_store.dart';
+
+class SyncException implements Exception {
+  const SyncException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+class SyncResult {
+  const SyncResult({
+    this.sessionExpired = false,
+    this.acknowledged = 0,
+    this.conflicts = const [],
+    this.errors = const [],
+  });
+
+  final bool sessionExpired;
+  final int acknowledged;
+  final List<String> conflicts;
+  final List<String> errors;
+}
+
+class SyncService {
+  SyncService({
+    required this.database,
+    http.Client? client,
+    AuthSessionStore? sessionStore,
+    Uri? apiBaseUri,
+    this.requestTimeout = const Duration(seconds: 20),
+  }) : _client = client ?? http.Client(),
+       _sessionStore = sessionStore ?? SecureAuthSessionStore(),
+       _apiBaseUri =
+           apiBaseUri ??
+           Uri.parse(
+             const String.fromEnvironment(
+               'OHANA_API_URL',
+               defaultValue: 'http://10.0.2.2:3000',
+             ),
+           );
+
+  final AppDatabase database;
+  final http.Client _client;
+  final AuthSessionStore _sessionStore;
+  final Uri _apiBaseUri;
+  final Duration requestTimeout;
+
+  Future<SyncResult> syncNow() async {
+    final session = await _sessionStore.read();
+    if (session == null || session.isExpired) {
+      return const SyncResult(sessionExpired: true);
+    }
+
+    final state = await database.select(database.syncState).getSingleOrNull();
+    if (state == null) {
+      throw const SyncException('This phone is not ready to sync.');
+    }
+
+    final shop = await database.select(database.shops).getSingleOrNull();
+    if (shop == null) throw const SyncException('Local shop data is missing.');
+
+    final pending =
+        await (database.select(database.syncOutbox)
+              ..where((row) => row.syncedAt.isNull())
+              ..orderBy([(row) => OrderingTerm.asc(row.createdAt)])
+              ..limit(100))
+            .get();
+    final records = pending
+        .map(
+          (row) => {
+            'outboxId': row.id,
+            'recordType': row.recordType,
+            'recordId': row.recordId,
+            'operation': row.operation,
+            'payload': jsonDecode(row.payload),
+          },
+        )
+        .toList();
+
+    final http.Response response;
+    try {
+      response = await _client
+          .post(
+            _apiBaseUri.resolve('/api/sync'),
+            headers: {
+              'authorization': 'Bearer ${session.accessToken}',
+              'content-type': 'application/json',
+            },
+            body: jsonEncode({
+              'deviceId': state.deviceId,
+              'cursor': state.serverCursor ?? '0',
+              'records': records,
+            }),
+          )
+          .timeout(requestTimeout);
+    } on TimeoutException {
+      await _recordAttemptFailure(pending, 'The sync server did not respond.');
+      throw const SyncException('The sync server did not respond.');
+    } on http.ClientException {
+      await _recordAttemptFailure(pending, 'Could not reach the sync server.');
+      throw const SyncException('Could not reach the sync server.');
+    }
+
+    if (response.statusCode == 401) {
+      return const SyncResult(sessionExpired: true);
+    }
+    if (response.statusCode != 200) {
+      await _recordAttemptFailure(
+        pending,
+        'The sync server returned ${response.statusCode}.',
+      );
+      throw SyncException('Sync failed (server ${response.statusCode}).');
+    }
+
+    final body = _decodeBody(response.body);
+    final accepted = _listField(body, 'accepted');
+    final conflicts = _listField(body, 'conflicts');
+    final errors = _listField(body, 'errors');
+    final changes = _listField(body, 'changes');
+    final users = _listField(body, 'users');
+    final nextCursor = body['nextCursor'];
+    if (nextCursor is! String) {
+      throw const FormatException(
+        'The sync server returned an invalid cursor.',
+      );
+    }
+
+    await database.transaction(() async {
+      await database.customStatement(
+        'UPDATE sync_state SET suppress_outbox = 1 WHERE id = ?',
+        [state.id],
+      );
+      try {
+        for (final user in users) {
+          _requireObject(user, 'user');
+          await _applyUser(user, shop.id, activeUserId: session.userId);
+        }
+        final conflictedProductIds = conflicts
+            .where((item) => item['recordType'] == 'products')
+            .map((item) => item['recordId'])
+            .whereType<String>()
+            .toSet();
+        for (final change in changes) {
+          _requireObject(change, 'change');
+          final type = change['recordType'];
+          final payload = change['payload'];
+          if (type is! String) {
+            throw const FormatException('A synced record has no type.');
+          }
+          _requireObject(payload, 'payload');
+          if (type == 'products' &&
+              conflictedProductIds.contains(change['recordId'])) {
+            continue;
+          }
+          await _applyRecord(type, payload, shop.id);
+        }
+
+        final acceptedById = <String, Map<String, dynamic>>{};
+        for (final item in accepted) {
+          _requireObject(item, 'acknowledgement');
+          final id = item['outboxId'];
+          if (id is String) acceptedById[id] = item;
+        }
+        final conflictById = _indexResults(conflicts);
+        final errorById = _indexResults(errors);
+        final now = DateTime.now();
+        for (final row in pending) {
+          final ack = acceptedById[row.id];
+          if (ack != null) {
+            await (database.update(
+              database.syncOutbox,
+            )..where((item) => item.id.equals(row.id))).write(
+              SyncOutboxCompanion(
+                attemptCount: Value(row.attemptCount + 1),
+                lastError: const Value(null),
+                syncedAt: Value(now),
+              ),
+            );
+            if (row.recordType == 'products' && ack['revision'] is int) {
+              await database.customStatement(
+                'UPDATE products SET server_revision = ? WHERE id = ?',
+                [ack['revision'], row.recordId],
+              );
+            }
+          } else {
+            final conflict = conflictById[row.id];
+            final error = errorById[row.id];
+            final message = conflict == null
+                ? error == null
+                      ? 'The server did not confirm this record.'
+                      : 'Server rejected record: ${error['error'] ?? 'unknown_error'}'
+                : 'Product edit conflict: server revision ${conflict['currentRevision'] ?? 'unknown'}. '
+                      'Server copy: ${jsonEncode(conflict['currentRecord'])}';
+            await (database.update(
+              database.syncOutbox,
+            )..where((item) => item.id.equals(row.id))).write(
+              SyncOutboxCompanion(
+                attemptCount: Value(row.attemptCount + 1),
+                lastError: Value(message),
+              ),
+            );
+            if (conflict != null &&
+                row.recordType == 'products' &&
+                conflict['currentRevision'] is int) {
+              await database.customStatement(
+                'UPDATE products SET server_revision = ? WHERE id = ?',
+                [conflict['currentRevision'], row.recordId],
+              );
+            }
+          }
+        }
+
+        await (database.update(
+          database.syncState,
+        )..where((row) => row.id.equals(state.id))).write(
+          SyncStateCompanion(
+            serverCursor: Value(nextCursor),
+            lastSuccessfulSyncAt: Value(now),
+            updatedAt: Value(now),
+          ),
+        );
+      } finally {
+        await database.customStatement(
+          'UPDATE sync_state SET suppress_outbox = 0 WHERE id = ?',
+          [state.id],
+        );
+      }
+    });
+
+    return SyncResult(
+      acknowledged: accepted.length,
+      conflicts: conflicts
+          .map((item) => item['recordId'])
+          .whereType<String>()
+          .toList(),
+      errors: errors.map((item) => item['error']).whereType<String>().toList(),
+    );
+  }
+
+  Future<void> _recordAttemptFailure(
+    List<SyncOutboxData> pending,
+    String message,
+  ) async {
+    for (final row in pending) {
+      await (database.update(
+        database.syncOutbox,
+      )..where((item) => item.id.equals(row.id))).write(
+        SyncOutboxCompanion(
+          attemptCount: Value(row.attemptCount + 1),
+          lastError: Value(message),
+        ),
+      );
+    }
+  }
+
+  Future<void> _applyUser(
+    Map<String, dynamic> user,
+    String localShopId, {
+    required String activeUserId,
+  }) async {
+    final id = user['id'];
+    final displayName = user['display_name'];
+    final phone = user['phone'];
+    if (id is! String || displayName is! String || phone is! String) {
+      throw const FormatException('The sync server returned an invalid user.');
+    }
+    await database.customStatement(
+      '''INSERT INTO users (id, shop_id, display_name, phone, active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET shop_id = excluded.shop_id,
+           display_name = excluded.display_name, phone = excluded.phone,
+           updated_at = excluded.updated_at''',
+      [
+        id,
+        localShopId,
+        displayName,
+        phone,
+        id == activeUserId && user['active'] == true ? 1 : 0,
+        _databaseValue(user['created_at'], 'created_at'),
+        _databaseValue(user['updated_at'], 'updated_at'),
+      ],
+    );
+  }
+
+  Future<void> _applyRecord(
+    String type,
+    Map<String, dynamic> payload,
+    String localShopId,
+  ) async {
+    final columns = _recordColumns[type];
+    if (columns == null) {
+      throw FormatException('The server sent unsupported record type "$type".');
+    }
+    final values = Map<String, dynamic>.from(payload);
+    if (values.containsKey('shop_id')) values['shop_id'] = localShopId;
+    if (type == 'products') {
+      values['server_revision'] = values.remove('revision') ?? 0;
+    }
+
+    final allColumns = type == 'products'
+        ? [...columns, 'server_revision']
+        : columns;
+    final names = allColumns.join(', ');
+    final placeholders = List.filled(allColumns.length, '?').join(', ');
+    final updates = allColumns
+        .where((column) => column != 'id')
+        .map((column) => '$column = excluded.$column')
+        .join(', ');
+    final args = allColumns
+        .map((column) => _databaseValue(values[column], column))
+        .toList();
+
+    await database.customStatement(
+      'INSERT INTO $type ($names) VALUES ($placeholders) '
+      'ON CONFLICT(id) DO UPDATE SET $updates',
+      args,
+    );
+  }
+
+  Future<void> close() async => _client.close();
+
+  static Map<String, dynamic> _decodeBody(String value) {
+    final decoded = jsonDecode(value);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('The sync server returned invalid data.');
+    }
+    return decoded;
+  }
+
+  static List<Map<String, dynamic>> _listField(
+    Map<String, dynamic> body,
+    String key,
+  ) {
+    final value = body[key];
+    if (value is! List) {
+      throw FormatException('The sync server omitted "$key".');
+    }
+    return value
+        .map((item) {
+          _requireObject(item, key);
+          return item;
+        })
+        .toList()
+        .cast<Map<String, dynamic>>();
+  }
+
+  static Map<String, dynamic> _indexResults(
+    List<Map<String, dynamic>> results,
+  ) => {
+    for (final result in results)
+      if (result['outboxId'] is String) result['outboxId'] as String: result,
+  };
+
+  static void _requireObject(Object? value, String name) {
+    if (value is! Map<String, dynamic>) {
+      throw FormatException('The sync server returned an invalid $name.');
+    }
+  }
+
+  static Object? _databaseValue(Object? value, String column) {
+    if (value == null) return null;
+    if (_dateColumns.contains(column)) {
+      final date = value is String ? DateTime.tryParse(value) : null;
+      if (date == null) {
+        throw FormatException('The sync server returned an invalid $column.');
+      }
+      return date.toUtc().millisecondsSinceEpoch ~/ 1000;
+    }
+    if (_booleanColumns.contains(column)) return value == true ? 1 : 0;
+    return value;
+  }
+
+  static const _dateColumns = {
+    'created_at',
+    'updated_at',
+    'deleted_at',
+    'sold_at',
+    'received_at',
+    'expiry_date',
+    'paid_at',
+    'occurred_at',
+  };
+
+  static const _booleanColumns = {
+    'active',
+    'is_default_for_sale',
+    'is_default_for_purchase',
+  };
+
+  static const _recordColumns = <String, List<String>>{
+    'categories': [
+      'id',
+      'shop_id',
+      'name',
+      'created_at',
+      'updated_at',
+      'deleted_at',
+    ],
+    'products': [
+      'id',
+      'shop_id',
+      'category_id',
+      'name',
+      'base_stock_unit',
+      'reorder_threshold',
+      'active',
+      'created_at',
+      'updated_at',
+      'deleted_at',
+    ],
+    'product_units': [
+      'id',
+      'product_id',
+      'label',
+      'unit_type',
+      'quantity_in_stock_units',
+      'selling_price_santim',
+      'unit_role',
+      'is_default_for_sale',
+      'is_default_for_purchase',
+      'created_at',
+      'updated_at',
+    ],
+    'stock_batches': [
+      'id',
+      'product_id',
+      'received_at',
+      'expiry_date',
+      'received_quantity',
+      'purchase_cost_santim_per_stock_unit',
+      'created_at',
+    ],
+    'customers': [
+      'id',
+      'shop_id',
+      'name',
+      'phone',
+      'created_at',
+      'updated_at',
+      'deleted_at',
+    ],
+    'sales': [
+      'id',
+      'shop_id',
+      'sold_at',
+      'user_id',
+      'payment_method',
+      'customer_id',
+      'created_at',
+    ],
+    'sale_items': [
+      'id',
+      'sale_id',
+      'product_id',
+      'product_name_snapshot',
+      'unit_label_snapshot',
+      'quantity_in_base_units',
+      'quantity_per_sale_unit_at_sale',
+      'selling_price_santim_at_sale',
+      'cost_price_santim_at_sale',
+      'created_at',
+    ],
+    'stock_movements': [
+      'id',
+      'product_id',
+      'batch_id',
+      'movement_type',
+      'quantity_delta',
+      'occurred_at',
+      'user_id',
+      'related_sale_id',
+      'related_sale_item_id',
+      'note',
+      'created_at',
+    ],
+    'payments': [
+      'id',
+      'customer_id',
+      'amount_santim',
+      'paid_at',
+      'user_id',
+      'payment_method',
+      'note',
+      'created_at',
+    ],
+  };
+}

@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:ohana/features/auth/data/auth_repository.dart';
 
 const _forest = Color(0xFF173D30);
 const _emerald = Color(0xFF285B45);
@@ -13,7 +14,9 @@ const _mutedInk = Color(0xFF555E59);
 const _outline = Color(0xFFDCE2DC);
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({required this.onSignIn, super.key});
+
+  final Future<void> Function(String phone, String password) onSignIn;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -27,6 +30,8 @@ class _LoginPageState extends State<LoginPage> {
   bool _passwordFocused = false;
   bool _phoneErrorVisible = false;
   bool _passwordErrorVisible = false;
+  bool _isSubmitting = false;
+  String? _loginError;
 
   @override
   void dispose() {
@@ -35,7 +40,7 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final phoneIsEmpty = _phoneController.text.trim().isEmpty;
     final passwordIsEmpty = _passwordController.text.isEmpty;
 
@@ -46,23 +51,34 @@ class _LoginPageState extends State<LoginPage> {
 
     if (phoneIsEmpty || passwordIsEmpty) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Sign-in is not connected yet. Authentication will be added later.',
-        ),
-      ),
-    );
-  }
+    var phoneDigits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
+    if (phoneDigits.startsWith('251')) {
+      phoneDigits = phoneDigits.substring(3);
+    }
+    if (phoneDigits.startsWith('0')) {
+      phoneDigits = phoneDigits.substring(1);
+    }
 
-  void _showPasswordResetMessage() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Password reset is not set up yet. Contact the developer.',
-        ),
-      ),
-    );
+    setState(() {
+      _isSubmitting = true;
+      _loginError = null;
+    });
+
+    try {
+      await widget.onSignIn('+251$phoneDigits', _passwordController.text);
+      if (mounted) Navigator.of(context).pop(true);
+    } on AuthException catch (error) {
+      if (mounted) setState(() => _loginError = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _loginError =
+              'Sign-in could not be completed. Your offline sales are safe.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   @override
@@ -72,22 +88,19 @@ class _LoginPageState extends State<LoginPage> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final pageHeight = math.max(constraints.maxHeight, 884.0);
             final pageWidth = math.min(constraints.maxWidth, 448.0);
 
             return SingleChildScrollView(
               child: Center(
                 child: SizedBox(
                   width: pageWidth,
-                  height: pageHeight,
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const SizedBox(height: 352, child: _HeroSection()),
-                      Expanded(
-                        child: Transform.translate(
-                          offset: const Offset(0, -28),
-                          child: _buildLoginPanel(),
-                        ),
+                      const SizedBox(height: 420, child: _HeroSection()),
+                      Transform.translate(
+                        offset: const Offset(0, -28),
+                        child: _buildLoginPanel(),
                       ),
                     ],
                   ),
@@ -116,7 +129,6 @@ class _LoginPageState extends State<LoginPage> {
         ],
       ),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Column(
@@ -135,6 +147,11 @@ class _LoginPageState extends State<LoginPage> {
               const Text(
                 'Access your shop and pick up where you left off.',
                 style: TextStyle(color: _mutedInk, fontSize: 15, height: 1.45),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Sign-in is optional for offline sales.',
+                style: TextStyle(color: _mutedInk, fontSize: 13),
               ),
               const SizedBox(height: 24),
               _fieldLabel('Phone Number'),
@@ -269,28 +286,19 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
               ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: TextButton(
-                    onPressed: _showPasswordResetMessage,
-                    style: TextButton.styleFrom(
-                      foregroundColor: _emerald,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                    ),
-                    child: const Text(
-                      'Forgot password?',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
+              if (_loginError != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _loginError!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.redAccent, fontSize: 13),
                 ),
-              ),
+              ],
               const SizedBox(height: 4),
               SizedBox(
                 height: 56,
                 child: FilledButton(
-                  onPressed: _submit,
+                  onPressed: _isSubmitting ? null : _submit,
                   style: FilledButton.styleFrom(
                     backgroundColor: _forest,
                     foregroundColor: Colors.white,
@@ -300,32 +308,49 @@ class _LoginPageState extends State<LoginPage> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const SizedBox(width: 32),
-                      const Text(
-                        'Sign In',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const SizedBox(width: 32),
+                            const Text(
+                              'Sign In',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: _lime.withValues(alpha: 0.18),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.arrow_forward,
+                                size: 18,
+                                color: _lime,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: _lime.withValues(alpha: 0.18),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.arrow_forward,
-                          size: 18,
-                          color: _lime,
-                        ),
-                      ),
-                    ],
-                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                style: TextButton.styleFrom(foregroundColor: _emerald),
+                child: const Text(
+                  'Continue offline',
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
             ],

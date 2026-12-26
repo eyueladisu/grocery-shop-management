@@ -1295,7 +1295,9 @@ void main() {
   testWidgets('login page renders and requires credentials', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: LoginPage()));
+    await tester.pumpWidget(
+      MaterialApp(home: LoginPage(onSignIn: (_, _) async {})),
+    );
 
     expect(find.text('Welcome back.'), findsOneWidget);
     expect(find.text('Sign in to Ohana'), findsOneWidget);

@@ -1,12 +1,15 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:uuid/uuid.dart';
+import 'package:ohana/data/local/sync_triggers.dart';
 
 part 'app_database.g.dart';
 
 const _uuid = Uuid();
 
 DateTime _now() => DateTime.now();
+
+String _demoId(String key) => _uuid.v5(Namespace.url.value, 'ohana-demo:$key');
 
 class Shops extends Table {
   @override
@@ -301,16 +304,93 @@ class AppDatabase extends _$AppDatabase {
 
   AppDatabase.forTesting(super.executor);
 
+  Future<void> bindLocalShopToServer({
+    required String serverShopId,
+    required String serverShopName,
+  }) async {
+    await transaction(() async {
+      final localShop = await select(shops).getSingleOrNull();
+      final now = DateTime.now();
+      if (localShop == null) {
+        await into(shops).insert(
+          ShopsCompanion.insert(
+            id: Value(serverShopId),
+            name: serverShopName,
+            updatedAt: Value(now),
+          ),
+        );
+        return;
+      }
+
+      if (localShop.id != serverShopId) {
+        final serverShop = await (select(
+          shops,
+        )..where((shop) => shop.id.equals(serverShopId))).getSingleOrNull();
+        if (serverShop == null) {
+          await into(shops).insert(
+            ShopsCompanion.insert(
+              id: Value(serverShopId),
+              name: serverShopName,
+              currencyCode: Value(localShop.currencyCode),
+              createdAt: Value(localShop.createdAt),
+              updatedAt: Value(now),
+            ),
+          );
+        } else {
+          await (update(
+            shops,
+          )..where((shop) => shop.id.equals(serverShopId))).write(
+            ShopsCompanion(name: Value(serverShopName), updatedAt: Value(now)),
+          );
+        }
+
+        await (update(users)..where((row) => row.shopId.equals(localShop.id)))
+            .write(UsersCompanion(shopId: Value(serverShopId)));
+        await (update(categories)
+              ..where((row) => row.shopId.equals(localShop.id)))
+            .write(CategoriesCompanion(shopId: Value(serverShopId)));
+        await (update(products)
+              ..where((row) => row.shopId.equals(localShop.id)))
+            .write(ProductsCompanion(shopId: Value(serverShopId)));
+        await (update(customers)
+              ..where((row) => row.shopId.equals(localShop.id)))
+            .write(CustomersCompanion(shopId: Value(serverShopId)));
+        await (update(sales)..where((row) => row.shopId.equals(localShop.id)))
+            .write(SalesCompanion(shopId: Value(serverShopId)));
+        for (final tableName in syncTrackedTables) {
+          await customStatement('UPDATE $tableName SET id = id');
+        }
+        await (delete(
+          shops,
+        )..where((shop) => shop.id.equals(localShop.id))).go();
+      } else {
+        await (update(
+          shops,
+        )..where((shop) => shop.id.equals(serverShopId))).write(
+          ShopsCompanion(name: Value(serverShopName), updatedAt: Value(now)),
+        );
+      }
+    });
+  }
+
   Future<void> seedDemoDataIfEmpty() async {
     await transaction(() async {
+      final existingState = await select(syncState).getSingleOrNull();
+      final stateId = existingState?.id ?? _uuid.v4();
+      if (existingState == null) {
+        await into(syncState).insert(
+          SyncStateCompanion.insert(id: Value(stateId), deviceId: _uuid.v4()),
+        );
+      }
+
       final existingShops = await select(shops).get();
       if (existingShops.isNotEmpty) {
         await _seedDemoCustomersIfEmpty(existingShops.first.id);
         return;
       }
 
-      final shopId = _uuid.v4();
-      final userId = _uuid.v4();
+      final shopId = _demoId('shop');
+      final userId = _demoId('user');
       await into(shops).insert(
         ShopsCompanion.insert(id: Value(shopId), name: 'Abebe Mini Market'),
       );
@@ -334,7 +414,7 @@ class AppDatabase extends _$AppDatabase {
       ];
       final categoryIds = <String, String>{};
       for (final name in categoryNames) {
-        final id = _uuid.v4();
+        final id = _demoId('category:$name');
         categoryIds[name] = id;
         await into(categories).insert(
           CategoriesCompanion.insert(id: Value(id), shopId: shopId, name: name),
@@ -540,7 +620,7 @@ class AppDatabase extends _$AppDatabase {
       ];
 
       for (final demo in demoProducts) {
-        final productId = _uuid.v4();
+        final productId = _demoId('product:${demo.name}');
         final categoryId = categoryIds[demo.category]!;
         await into(products).insert(
           ProductsCompanion.insert(
@@ -554,6 +634,7 @@ class AppDatabase extends _$AppDatabase {
         );
         await into(productUnits).insert(
           ProductUnitsCompanion.insert(
+            id: Value(_demoId('unit:${demo.name}:stock')),
             productId: productId,
             label: demo.stockUnitLabel,
             unitType: demo.sellingUnitType,
@@ -563,6 +644,7 @@ class AppDatabase extends _$AppDatabase {
         );
         await into(productUnits).insert(
           ProductUnitsCompanion.insert(
+            id: Value(_demoId('unit:${demo.name}:default-sale')),
             productId: productId,
             label: demo.sellingUnitLabel,
             unitType: demo.sellingUnitType,
@@ -572,9 +654,11 @@ class AppDatabase extends _$AppDatabase {
             isDefaultForSale: const Value(true),
           ),
         );
-        for (final unit in demo.additionalSaleUnits) {
+        for (var index = 0; index < demo.additionalSaleUnits.length; index++) {
+          final unit = demo.additionalSaleUnits[index];
           await into(productUnits).insert(
             ProductUnitsCompanion.insert(
+              id: Value(_demoId('unit:${demo.name}:sale:$index')),
               productId: productId,
               label: unit.label,
               unitType: unit.unitType,
@@ -585,7 +669,7 @@ class AppDatabase extends _$AppDatabase {
           );
         }
 
-        final batchId = _uuid.v4();
+        final batchId = _demoId('batch:${demo.name}');
         await into(stockBatches).insert(
           StockBatchesCompanion.insert(
             id: Value(batchId),
@@ -599,6 +683,7 @@ class AppDatabase extends _$AppDatabase {
         if (demo.stockQuantity > 0) {
           await into(stockMovements).insert(
             StockMovementsCompanion.insert(
+              id: Value(_demoId('opening-stock:${demo.name}')),
               productId: productId,
               batchId: Value(batchId),
               movementType: 'opening_balance',
@@ -614,9 +699,9 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> _seedDemoCustomersIfEmpty(String shopId) async {
-    final existing = await (select(customers)
-          ..where((customer) => customer.shopId.equals(shopId)))
-        .get();
+    final existing = await (select(
+      customers,
+    )..where((customer) => customer.shopId.equals(shopId))).get();
     if (existing.isNotEmpty) return;
 
     const demoCustomers = [
@@ -627,6 +712,7 @@ class AppDatabase extends _$AppDatabase {
     for (final (name, phone) in demoCustomers) {
       await into(customers).insert(
         CustomersCompanion.insert(
+          id: Value(_demoId('customer:$phone')),
           shopId: shopId,
           name: name,
           phone: phone,
@@ -636,11 +722,40 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (Migrator migrator) => migrator.createAll(),
+    onCreate: (Migrator migrator) async {
+      await migrator.createAll();
+      await customStatement(
+        'ALTER TABLE products ADD COLUMN server_revision INTEGER NOT NULL DEFAULT 0',
+      );
+      await customStatement(
+        'ALTER TABLE sync_state ADD COLUMN suppress_outbox INTEGER NOT NULL DEFAULT 0',
+      );
+      for (final statement in syncTriggerStatements) {
+        await customStatement(statement);
+      }
+    },
+    onUpgrade: (Migrator migrator, int from, int to) async {
+      if (from < 2) {
+        await customStatement(
+          'ALTER TABLE products ADD COLUMN server_revision INTEGER NOT NULL DEFAULT 0',
+        );
+        await customStatement(
+          'ALTER TABLE sync_state ADD COLUMN suppress_outbox INTEGER NOT NULL DEFAULT 0',
+        );
+      }
+      for (final statement in syncTriggerStatements) {
+        await customStatement(statement);
+      }
+      if (from < 2) {
+        for (final tableName in syncTrackedTables) {
+          await customStatement('UPDATE $tableName SET id = id');
+        }
+      }
+    },
     beforeOpen: (OpeningDetails details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ohana/core/navigation/app_navigation.dart';
 import 'package:ohana/data/local/app_database.dart';
+import 'package:ohana/features/auth/data/auth_repository.dart';
+import 'package:ohana/features/auth/presentation/screens/login_page.dart';
 import 'package:ohana/features/credit/presentation/screens/credit_screen.dart';
 import 'package:ohana/features/home/presentation/screens/home_page.dart';
 import 'package:ohana/features/home/presentation/screens/developer_info_screen.dart';
@@ -21,22 +23,31 @@ Future<void> main() async {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key, this.database});
+  const MyApp({super.key, this.database, this.authRepository});
 
   final AppDatabase? database;
+  final AuthRepository? authRepository;
 
   @override
   Widget build(BuildContext context) {
+    final localDatabase = database ?? appDatabase;
     return MaterialApp(
       title: 'Ohana',
       debugShowCheckedModeBanner: false,
       initialRoute: AppNavigation.homeRoute,
       routes: {
-        AppNavigation.homeRoute: (_) =>
-            HomePage(database: database ?? appDatabase),
+        AppNavigation.homeRoute: (_) => HomePage(database: localDatabase),
+        AppNavigation.loginRoute: (_) {
+          final repository =
+              authRepository ?? AuthRepository(database: localDatabase);
+          return LoginPage(
+            onSignIn: (phone, password) async {
+              await repository.signIn(phone: phone, password: password);
+            },
+          );
+        },
         AppNavigation.developerInfoRoute: (_) => const DeveloperInfoScreen(),
-        AppNavigation.sellRoute: (_) =>
-            SellScreen(database: database ?? appDatabase),
+        AppNavigation.sellRoute: (_) => SellScreen(database: localDatabase),
         AppNavigation.productsRoute: (context) {
           final arguments = ModalRoute.of(context)?.settings.arguments;
           final options = arguments is Map<String, Object?>
@@ -44,15 +55,14 @@ class MyApp extends StatelessWidget {
               : const <String, Object?>{};
           final initialStatus = options['status'];
           return ProductsScreen(
-            database: database ?? appDatabase,
+            database: localDatabase,
             initialStatus: initialStatus is String ? initialStatus : 'All',
             openAddForm: options['addForm'] == true,
           );
         },
-        AppNavigation.creditRoute: (_) =>
-            CreditScreen(database: database ?? appDatabase),
+        AppNavigation.creditRoute: (_) => CreditScreen(database: localDatabase),
         AppNavigation.reportsRoute: (context) => ReportsScreen(
-          database: database ?? appDatabase,
+          database: localDatabase,
           showAllSales:
               ModalRoute.of(context)?.settings.arguments == 'allSales',
         ),

@@ -55,6 +55,24 @@ void main() {
       waterMovements.fold<int>(0, (total, row) => total + row.quantityDelta),
       24000,
     );
+
+    final secondPhone = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(secondPhone.close);
+    await secondPhone.seedDemoDataIfEmpty();
+    expect(
+      (await secondPhone.select(secondPhone.shops).getSingle()).id,
+      (await database.select(database.shops).getSingle()).id,
+    );
+    final secondPhoneProducts = await secondPhone
+        .select(secondPhone.products)
+        .get();
+    expect(
+      secondPhoneProducts.map((product) => product.id).toSet(),
+      (await database.select(database.products).get())
+          .map((product) => product.id)
+          .toSet(),
+    );
+    expect(await database.select(database.syncOutbox).get(), isNotEmpty);
   });
 
   test('saves and reads shop, product, sale, and sync data', () async {
@@ -186,16 +204,6 @@ void main() {
           ),
         );
     await database
-        .into(database.syncOutbox)
-        .insert(
-          SyncOutboxCompanion.insert(
-            recordType: 'sale',
-            recordId: saleId,
-            operation: 'insert',
-            payload: '{"id":"$saleId"}',
-          ),
-        );
-    await database
         .into(database.syncState)
         .insert(SyncStateCompanion.insert(deviceId: deviceId));
 
@@ -212,7 +220,12 @@ void main() {
     final storedMovement = await database
         .select(database.stockMovements)
         .getSingle();
-    final storedOutbox = await database.select(database.syncOutbox).getSingle();
+    final storedOutbox =
+        await (database.select(database.syncOutbox)..where(
+              (row) =>
+                  row.recordId.equals(saleId) & row.recordType.equals('sales'),
+            ))
+            .getSingle();
     final storedSyncState = await database
         .select(database.syncState)
         .getSingle();
@@ -234,7 +247,7 @@ void main() {
     expect(storedSaleItem.costPriceSantimAtSale, 1800);
     expect(storedPayment.amountSantim, 250);
     expect(storedMovement.quantityDelta, -500);
-    expect(storedOutbox.recordId, saleId);
+    expect(storedOutbox.operation, 'upsert');
     expect(storedSyncState.deviceId, deviceId);
   });
 }

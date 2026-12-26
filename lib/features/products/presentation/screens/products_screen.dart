@@ -496,23 +496,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 
   Widget _buildListHeader() {
-    final (label, icon, iconColor) = switch (_syncStatus) {
-      _SyncStatus.synced => ('Synced', Icons.check_circle, _mint),
-      _SyncStatus.offline => ('Offline', Icons.cloud_off, _orange),
-      _SyncStatus.waiting => ('Waiting to sync', Icons.sync, _orange),
-    };
     return AppScreenHeader(
       title: 'Products',
       subtitle: '$_catalogCount ${_catalogCount == 1 ? 'Product' : 'Products'}',
       bottomPadding: 24,
       subtitleGap: 0,
       subtitleFontWeight: FontWeight.w600,
-      trailing: AppSyncStatusPill(
-        label: label,
-        icon: icon,
-        iconColor: iconColor,
-        onTap: _cycleSyncStatus,
-      ),
+      trailing: AppSyncStatusPill(database: widget.database),
     );
   }
 
@@ -1587,21 +1577,6 @@ class _ProductsScreenState extends State<ProductsScreen> {
     AppNavigation.goTo(context, destination);
   }
 
-  void _cycleSyncStatus() {
-    setState(() {
-      if (_syncStatus == _SyncStatus.synced) {
-        _syncStatus = _SyncStatus.offline;
-      } else if (_syncStatus == _SyncStatus.offline) {
-        _syncStatus = _SyncStatus.waiting;
-      } else {
-        _syncStatus = _SyncStatus.synced;
-        for (final product in _products) {
-          product.pendingSync = false;
-        }
-      }
-    });
-  }
-
   void _openForm({_InventoryProduct? product}) {
     _editingProduct = product;
     _formReturnToDetails = product != null;
@@ -1987,10 +1962,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
         final savedProduct = _products
             .where((product) => product.id == productId)
             .firstOrNull;
-        if (_syncStatus != _SyncStatus.synced) {
-          if (savedProduct != null) savedProduct.pendingSync = true;
-          _syncStatus = _SyncStatus.waiting;
-        }
+        if (savedProduct != null) savedProduct.pendingSync = true;
+        _syncStatus = _SyncStatus.waiting;
         _selectedCategory = category;
         _activeProduct = _editingProduct == null ? null : savedProduct;
         _view = _editingProduct == null
@@ -2172,7 +2145,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                           if (!mounted || !sheetContext.mounted) return;
                           Navigator.pop(sheetContext);
                           await _loadProducts();
-                          if (mounted && _syncStatus != _SyncStatus.synced) {
+                          if (mounted) {
                             setState(() {
                               _syncStatus = _SyncStatus.waiting;
                               for (final updatedProduct in _products) {
@@ -2243,9 +2216,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
       setState(() {
         _activeProduct = null;
         _view = _ProductsView.list;
-        if (_syncStatus != _SyncStatus.synced) {
-          _syncStatus = _SyncStatus.waiting;
-        }
+        _syncStatus = _SyncStatus.waiting;
       });
     } catch (error) {
       if (!mounted) return;
@@ -2304,4 +2275,4 @@ class _ProductsScreenState extends State<ProductsScreen> {
   ];
 }
 
-enum _SyncStatus { synced, offline, waiting }
+enum _SyncStatus { synced, waiting }

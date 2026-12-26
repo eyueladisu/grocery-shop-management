@@ -414,19 +414,11 @@ class _CreditScreenState extends State<CreditScreen> {
   }
 
   Widget _buildHeader() {
-    final (label, icon, iconColor) = switch (_syncStatus) {
-      _SyncStatus.synced => ('Synced', Icons.check_circle, _mint),
-      _SyncStatus.offline => ('Offline', Icons.cloud_off, _orange),
-      _SyncStatus.waiting => ('Waiting to sync', Icons.sync, _orange),
-    };
     return AppScreenHeader(
       title: 'Credit',
       subtitle: _shopName,
       trailing: AppSyncStatusPill(
-        label: label,
-        icon: icon,
-        iconColor: iconColor,
-        onTap: _cycleSyncStatus,
+        database: widget.database,
         horizontalPadding: 12,
         verticalPadding: 7,
         iconGap: 6,
@@ -1248,7 +1240,6 @@ class _CreditScreenState extends State<CreditScreen> {
     _CreditCustomer customer,
     int amountSantim,
   ) async {
-    final wasOffline = _syncStatus != _SyncStatus.synced;
     final now = DateTime.now();
     final paymentId = const Uuid().v4();
     final (remainingBalance, recordedBy) = await widget.database.transaction(
@@ -1351,10 +1342,10 @@ class _CreditScreenState extends State<CreditScreen> {
           date: now,
           amountSantim: amountSantim,
           recordedBy: recordedBy,
-          pendingSync: wasOffline,
+          pendingSync: true,
         ),
       );
-      if (wasOffline) _syncStatus = _SyncStatus.waiting;
+      _syncStatus = _SyncStatus.waiting;
     });
   }
 
@@ -1510,9 +1501,7 @@ class _CreditScreenState extends State<CreditScreen> {
             history: [],
           ),
         );
-        if (_syncStatus != _SyncStatus.synced) {
-          _syncStatus = _SyncStatus.waiting;
-        }
+        _syncStatus = _SyncStatus.waiting;
       });
       return true;
     } catch (error) {
@@ -1525,33 +1514,6 @@ class _CreditScreenState extends State<CreditScreen> {
       }
       return false;
     }
-  }
-
-  void _cycleSyncStatus() {
-    setState(() {
-      _syncStatus = switch (_syncStatus) {
-        _SyncStatus.synced => _SyncStatus.offline,
-        _SyncStatus.offline => _SyncStatus.waiting,
-        _SyncStatus.waiting => _SyncStatus.synced,
-      };
-      if (_syncStatus == _SyncStatus.synced) {
-        for (final customer in _customers) {
-          for (var i = 0; i < customer.history.length; i++) {
-            final entry = customer.history[i];
-            if (entry.pendingSync) {
-              customer.history[i] = _CreditEntry(
-                id: entry.id,
-                type: entry.type,
-                date: entry.date,
-                amountSantim: entry.amountSantim,
-                recordedBy: entry.recordedBy,
-                items: entry.items,
-              );
-            }
-          }
-        }
-      }
-    });
   }
 }
 

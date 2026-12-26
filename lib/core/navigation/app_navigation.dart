@@ -5,6 +5,7 @@ class AppNavigation {
   const AppNavigation._();
 
   static const homeRoute = '/';
+  static const loginRoute = '/login';
   static const sellRoute = '/sell';
   static const productsRoute = '/products';
   static const creditRoute = '/credit';
