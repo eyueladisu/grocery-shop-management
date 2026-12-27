@@ -8,6 +8,7 @@ import 'package:ohana/core/presentation/widgets/app_offline_notice.dart';
 import 'package:ohana/core/presentation/widgets/app_screen_header.dart';
 import 'package:ohana/core/presentation/widgets/app_sync_status_pill.dart';
 import 'package:ohana/data/local/app_database.dart';
+import 'package:ohana/features/products/presentation/widgets/product_image_avatar.dart';
 import 'package:uuid/uuid.dart';
 
 const _forest = Color(0xFF0B3D2E);
@@ -82,6 +83,7 @@ class _SellProduct {
     required this.threshold,
     required this.units,
     required this.batches,
+    required this.imagePath,
     this.status = _ProductStatus.normal,
   });
 
@@ -96,6 +98,7 @@ class _SellProduct {
   final int threshold;
   final List<_SellUnit> units;
   final List<_SellBatch> batches;
+  final String? imagePath;
   _ProductStatus status;
 
   int get sellableBaseStock => batches
@@ -391,6 +394,7 @@ class _SellScreenState extends State<SellScreen> {
             threshold: row.reorderThreshold,
             units: units,
             batches: batches,
+            imagePath: row.imagePath,
             status: status,
           ),
         );
@@ -811,6 +815,8 @@ class _SellScreenState extends State<SellScreen> {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
+            ProductImageAvatar(imagePath: product.imagePath),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

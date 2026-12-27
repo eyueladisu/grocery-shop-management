@@ -66,6 +66,7 @@ class Products extends Table {
   TextColumn get name => text()();
   TextColumn get baseStockUnit => text()();
   IntColumn get reorderThreshold => integer()();
+  TextColumn get imagePath => text().nullable()();
   BoolColumn get active => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime().clientDefault(_now)();
   DateTimeColumn get updatedAt => dateTime().clientDefault(_now)();
@@ -722,7 +723,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -746,6 +747,9 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'ALTER TABLE sync_state ADD COLUMN suppress_outbox INTEGER NOT NULL DEFAULT 0',
         );
+      }
+      if (from < 3) {
+        await customStatement('ALTER TABLE products ADD COLUMN image_path TEXT');
       }
       for (final statement in syncTriggerStatements) {
         await customStatement(statement);

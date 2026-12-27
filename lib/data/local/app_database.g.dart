@@ -1288,6 +1288,17 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _imagePathMeta = const VerificationMeta(
+    'imagePath',
+  );
+  @override
+  late final GeneratedColumn<String> imagePath = GeneratedColumn<String>(
+    'image_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _activeMeta = const VerificationMeta('active');
   @override
   late final GeneratedColumn<bool> active = GeneratedColumn<bool>(
@@ -1344,6 +1355,7 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     name,
     baseStockUnit,
     reorderThreshold,
+    imagePath,
     active,
     createdAt,
     updatedAt,
@@ -1408,6 +1420,12 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     } else if (isInserting) {
       context.missing(_reorderThresholdMeta);
     }
+    if (data.containsKey('image_path')) {
+      context.handle(
+        _imagePathMeta,
+        imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta),
+      );
+    }
     if (data.containsKey('active')) {
       context.handle(
         _activeMeta,
@@ -1465,6 +1483,10 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
         DriftSqlType.int,
         data['${effectivePrefix}reorder_threshold'],
       )!,
+      imagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_path'],
+      ),
       active: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}active'],
@@ -1497,6 +1519,7 @@ class Product extends DataClass implements Insertable<Product> {
   final String name;
   final String baseStockUnit;
   final int reorderThreshold;
+  final String? imagePath;
   final bool active;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -1508,6 +1531,7 @@ class Product extends DataClass implements Insertable<Product> {
     required this.name,
     required this.baseStockUnit,
     required this.reorderThreshold,
+    this.imagePath,
     required this.active,
     required this.createdAt,
     required this.updatedAt,
@@ -1524,6 +1548,9 @@ class Product extends DataClass implements Insertable<Product> {
     map['name'] = Variable<String>(name);
     map['base_stock_unit'] = Variable<String>(baseStockUnit);
     map['reorder_threshold'] = Variable<int>(reorderThreshold);
+    if (!nullToAbsent || imagePath != null) {
+      map['image_path'] = Variable<String>(imagePath);
+    }
     map['active'] = Variable<bool>(active);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -1543,6 +1570,9 @@ class Product extends DataClass implements Insertable<Product> {
       name: Value(name),
       baseStockUnit: Value(baseStockUnit),
       reorderThreshold: Value(reorderThreshold),
+      imagePath: imagePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(imagePath),
       active: Value(active),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -1564,6 +1594,7 @@ class Product extends DataClass implements Insertable<Product> {
       name: serializer.fromJson<String>(json['name']),
       baseStockUnit: serializer.fromJson<String>(json['baseStockUnit']),
       reorderThreshold: serializer.fromJson<int>(json['reorderThreshold']),
+      imagePath: serializer.fromJson<String?>(json['imagePath']),
       active: serializer.fromJson<bool>(json['active']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -1580,6 +1611,7 @@ class Product extends DataClass implements Insertable<Product> {
       'name': serializer.toJson<String>(name),
       'baseStockUnit': serializer.toJson<String>(baseStockUnit),
       'reorderThreshold': serializer.toJson<int>(reorderThreshold),
+      'imagePath': serializer.toJson<String?>(imagePath),
       'active': serializer.toJson<bool>(active),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -1594,6 +1626,7 @@ class Product extends DataClass implements Insertable<Product> {
     String? name,
     String? baseStockUnit,
     int? reorderThreshold,
+    Value<String?> imagePath = const Value.absent(),
     bool? active,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -1605,6 +1638,7 @@ class Product extends DataClass implements Insertable<Product> {
     name: name ?? this.name,
     baseStockUnit: baseStockUnit ?? this.baseStockUnit,
     reorderThreshold: reorderThreshold ?? this.reorderThreshold,
+    imagePath: imagePath.present ? imagePath.value : this.imagePath,
     active: active ?? this.active,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -1624,6 +1658,7 @@ class Product extends DataClass implements Insertable<Product> {
       reorderThreshold: data.reorderThreshold.present
           ? data.reorderThreshold.value
           : this.reorderThreshold,
+      imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
       active: data.active.present ? data.active.value : this.active,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -1640,6 +1675,7 @@ class Product extends DataClass implements Insertable<Product> {
           ..write('name: $name, ')
           ..write('baseStockUnit: $baseStockUnit, ')
           ..write('reorderThreshold: $reorderThreshold, ')
+          ..write('imagePath: $imagePath, ')
           ..write('active: $active, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -1656,6 +1692,7 @@ class Product extends DataClass implements Insertable<Product> {
     name,
     baseStockUnit,
     reorderThreshold,
+    imagePath,
     active,
     createdAt,
     updatedAt,
@@ -1671,6 +1708,7 @@ class Product extends DataClass implements Insertable<Product> {
           other.name == this.name &&
           other.baseStockUnit == this.baseStockUnit &&
           other.reorderThreshold == this.reorderThreshold &&
+          other.imagePath == this.imagePath &&
           other.active == this.active &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -1684,6 +1722,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
   final Value<String> name;
   final Value<String> baseStockUnit;
   final Value<int> reorderThreshold;
+  final Value<String?> imagePath;
   final Value<bool> active;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -1696,6 +1735,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     this.name = const Value.absent(),
     this.baseStockUnit = const Value.absent(),
     this.reorderThreshold = const Value.absent(),
+    this.imagePath = const Value.absent(),
     this.active = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1709,6 +1749,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     required String name,
     required String baseStockUnit,
     required int reorderThreshold,
+    this.imagePath = const Value.absent(),
     this.active = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1725,6 +1766,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Expression<String>? name,
     Expression<String>? baseStockUnit,
     Expression<int>? reorderThreshold,
+    Expression<String>? imagePath,
     Expression<bool>? active,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -1738,6 +1780,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       if (name != null) 'name': name,
       if (baseStockUnit != null) 'base_stock_unit': baseStockUnit,
       if (reorderThreshold != null) 'reorder_threshold': reorderThreshold,
+      if (imagePath != null) 'image_path': imagePath,
       if (active != null) 'active': active,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -1753,6 +1796,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Value<String>? name,
     Value<String>? baseStockUnit,
     Value<int>? reorderThreshold,
+    Value<String?>? imagePath,
     Value<bool>? active,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -1766,6 +1810,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       name: name ?? this.name,
       baseStockUnit: baseStockUnit ?? this.baseStockUnit,
       reorderThreshold: reorderThreshold ?? this.reorderThreshold,
+      imagePath: imagePath ?? this.imagePath,
       active: active ?? this.active,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -1795,6 +1840,9 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     if (reorderThreshold.present) {
       map['reorder_threshold'] = Variable<int>(reorderThreshold.value);
     }
+    if (imagePath.present) {
+      map['image_path'] = Variable<String>(imagePath.value);
+    }
     if (active.present) {
       map['active'] = Variable<bool>(active.value);
     }
@@ -1822,6 +1870,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
           ..write('name: $name, ')
           ..write('baseStockUnit: $baseStockUnit, ')
           ..write('reorderThreshold: $reorderThreshold, ')
+          ..write('imagePath: $imagePath, ')
           ..write('active: $active, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -8537,6 +8586,7 @@ typedef $$ProductsTableCreateCompanionBuilder = ProductsCompanion Function({
   required String name,
   required String baseStockUnit,
   required int reorderThreshold,
+  Value<String?> imagePath,
   Value<bool> active,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -8550,6 +8600,7 @@ typedef $$ProductsTableUpdateCompanionBuilder = ProductsCompanion Function({
   Value<String> name,
   Value<String> baseStockUnit,
   Value<int> reorderThreshold,
+  Value<String?> imagePath,
   Value<bool> active,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -8694,6 +8745,11 @@ class $$ProductsTableFilterComposer
 
   ColumnFilters<int> get reorderThreshold => $composableBuilder(
     column: $table.reorderThreshold,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8893,6 +8949,11 @@ class $$ProductsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get active => $composableBuilder(
     column: $table.active,
     builder: (column) => ColumnOrderings(column),
@@ -8984,6 +9045,9 @@ class $$ProductsTableAnnotationComposer
     column: $table.reorderThreshold,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get imagePath =>
+      $composableBuilder(column: $table.imagePath, builder: (column) => column);
 
   GeneratedColumn<bool> get active =>
       $composableBuilder(column: $table.active, builder: (column) => column);
@@ -9185,6 +9249,7 @@ class $$ProductsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> baseStockUnit = const Value.absent(),
                 Value<int> reorderThreshold = const Value.absent(),
+                Value<String?> imagePath = const Value.absent(),
                 Value<bool> active = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -9197,6 +9262,7 @@ class $$ProductsTableTableManager
                 name: name,
                 baseStockUnit: baseStockUnit,
                 reorderThreshold: reorderThreshold,
+                imagePath: imagePath,
                 active: active,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -9211,6 +9277,7 @@ class $$ProductsTableTableManager
                 required String name,
                 required String baseStockUnit,
                 required int reorderThreshold,
+                Value<String?> imagePath = const Value.absent(),
                 Value<bool> active = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -9223,6 +9290,7 @@ class $$ProductsTableTableManager
                 name: name,
                 baseStockUnit: baseStockUnit,
                 reorderThreshold: reorderThreshold,
+                imagePath: imagePath,
                 active: active,
                 createdAt: createdAt,
                 updatedAt: updatedAt,

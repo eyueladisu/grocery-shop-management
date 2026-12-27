@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart' hide Column;
 import 'package:material_ui/material_ui.dart';
 import 'package:ohana/core/navigation/app_navigation.dart';
@@ -7,6 +10,8 @@ import 'package:ohana/core/presentation/widgets/app_offline_notice.dart';
 import 'package:ohana/core/presentation/widgets/app_screen_header.dart';
 import 'package:ohana/core/presentation/widgets/app_sync_status_pill.dart';
 import 'package:ohana/data/local/app_database.dart';
+import 'package:ohana/features/products/data/product_image_service.dart';
+import 'package:ohana/features/products/presentation/widgets/product_image_avatar.dart';
 import 'package:uuid/uuid.dart';
 
 const _forest = Color(0xFF0B3D2E);
@@ -71,6 +76,7 @@ class _InventoryProduct {
     required this.threshold,
     required this.expiry,
     required this.itemsPerPack,
+    required this.imagePath,
   });
 
   final String id;
@@ -88,6 +94,7 @@ class _InventoryProduct {
   double threshold;
   DateTime? expiry;
   int? itemsPerPack;
+  String? imagePath;
   bool pendingSync = false;
 
   _InventoryStatus get status {
@@ -131,6 +138,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   final _stockController = TextEditingController();
   final _unitController = TextEditingController();
   final _thresholdController = TextEditingController();
+  final _productImageService = ProductImageService();
 
   final List<_InventoryProduct> _products = [];
   final List<String> _categories = [];
@@ -143,6 +151,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
   _InventoryProduct? _editingProduct;
   _SellingUnitType _selectedUnitType = _SellingUnitType.piece;
   DateTime? _formExpiryDate;
+  Uint8List? _selectedImageBytes;
+  bool _removeProductImage = false;
   String _selectedCategory = '';
   bool _formReturnToDetails = false;
   int _catalogCount = 0;
@@ -328,6 +338,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
             itemsPerPack: sellingUnitType == _SellingUnitType.singleFromPack
                 ? stockUnit.quantityInStockUnits
                 : null,
+            imagePath: row.imagePath,
           ),
         );
       }
@@ -653,6 +664,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
+              ProductImageAvatar(imagePath: product.imagePath),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1039,6 +1052,52 @@ class _ProductsScreenState extends State<ProductsScreen> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                _sectionCard(
+                  title: 'Product Photo',
+                  child: Column(
+                    children: [
+                      ProductImageAvatar(
+                        imagePath: _removeProductImage
+                            ? null
+                            : _selectedImageBytes == null
+                            ? _editingProduct?.imagePath
+                            : null,
+                        imageBytes: _selectedImageBytes,
+                        size: 96,
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => _chooseProductImage(camera: false),
+                            icon: const Icon(Icons.photo_library_outlined),
+                            label: const Text('Choose photo'),
+                          ),
+                          if (!kIsWeb &&
+                              defaultTargetPlatform != TargetPlatform.linux)
+                            OutlinedButton.icon(
+                              onPressed: () =>
+                                  _chooseProductImage(camera: true),
+                              icon: const Icon(Icons.camera_alt_outlined),
+                              label: const Text('Take photo'),
+                            ),
+                          if (_selectedImageBytes != null ||
+                              (_editingProduct?.imagePath != null &&
+                                  !_removeProductImage))
+                            TextButton.icon(
+                              onPressed: _clearProductImage,
+                              icon: const Icon(Icons.delete_outline),
+                              label: const Text('Remove'),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
                 _sectionCard(
                   title: 'Basic Information',
                   child: Column(
@@ -1589,6 +1648,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
             : _categories.first);
     _selectedUnitType = product?.sellingUnitType ?? _SellingUnitType.piece;
     _formExpiryDate = product?.expiry;
+    _selectedImageBytes = null;
+    _removeProductImage = false;
     _nameController.text = product?.name ?? '';
     _newCategoryController.clear();
     _itemsPerPackController.text = '${product?.itemsPerPack ?? 12}';
@@ -1610,7 +1671,34 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
   void _closeForm() {
     setState(() {
+      _selectedImageBytes = null;
+      _removeProductImage = false;
       _view = _formReturnToDetails ? _ProductsView.details : _ProductsView.list;
+    });
+  }
+
+  Future<void> _chooseProductImage({required bool camera}) async {
+    try {
+      final bytes = camera
+          ? await _productImageService.takePhoto()
+          : await _productImageService.chooseImageFile();
+      if (bytes == null || !mounted) return;
+      setState(() {
+        _selectedImageBytes = bytes;
+        _removeProductImage = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not load product photo: $error')),
+      );
+    }
+  }
+
+  void _clearProductImage() {
+    setState(() {
+      _selectedImageBytes = null;
+      _removeProductImage = true;
     });
   }
 
@@ -1812,8 +1900,17 @@ class _ProductsScreenState extends State<ProductsScreen> {
     final desiredThreshold = (threshold * unitConfig.stockUnitQuantity).round();
     final productId = _editingProduct?.id ?? const Uuid().v4();
     final now = DateTime.now();
+    final oldImagePath = _editingProduct?.imagePath;
+    String? newImagePath;
 
     try {
+      final selectedImageBytes = _selectedImageBytes;
+      if (selectedImageBytes != null) {
+        newImagePath = await _productImageService.saveImage(
+          productId,
+          selectedImageBytes,
+        );
+      }
       await widget.database.transaction(() async {
         final categoryId = await _categoryId(category);
         final editingProduct = _editingProduct;
@@ -1835,6 +1932,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   name: _nameController.text.trim(),
                   baseStockUnit: unitConfig.baseStockUnit,
                   reorderThreshold: desiredThreshold,
+                  imagePath: Value(newImagePath),
                 ),
               );
         } else {
@@ -1846,6 +1944,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
               name: Value(_nameController.text.trim()),
               baseStockUnit: Value(unitConfig.baseStockUnit),
               reorderThreshold: Value(desiredThreshold),
+              imagePath: Value(
+                _removeProductImage
+                    ? null
+                    : newImagePath ?? editingProduct.imagePath,
+              ),
               updatedAt: Value(now),
             ),
           );
@@ -1955,27 +2058,60 @@ class _ProductsScreenState extends State<ProductsScreen> {
           }
         }
       });
-
-      await _loadProducts();
-      if (!mounted) return;
-      setState(() {
-        final savedProduct = _products
-            .where((product) => product.id == productId)
-            .firstOrNull;
-        if (savedProduct != null) savedProduct.pendingSync = true;
-        _syncStatus = _SyncStatus.waiting;
-        _selectedCategory = category;
-        _activeProduct = _editingProduct == null ? null : savedProduct;
-        _view = _editingProduct == null
-            ? _ProductsView.list
-            : _ProductsView.details;
-      });
     } catch (error) {
+      var errorMessage = error.toString();
+      if (newImagePath != null) {
+        try {
+          await _productImageService.deleteImage(newImagePath);
+        } catch (cleanupError) {
+          errorMessage =
+              '$errorMessage (Could not clean up new photo: $cleanupError)';
+        }
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Could not save product: $error')));
+      ).showSnackBar(
+        SnackBar(content: Text('Could not save product: $errorMessage')),
+      );
+      return;
     }
+
+    final savedImagePath = _removeProductImage
+        ? null
+        : newImagePath ?? oldImagePath;
+    if (oldImagePath != null && oldImagePath != savedImagePath) {
+      try {
+        await _productImageService.deleteImage(oldImagePath);
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+                content: Text(
+                  'Product saved, but old photo could not be removed: $error',
+                ),
+            ),
+          );
+        }
+      }
+    }
+
+    await _loadProducts();
+    if (!mounted) return;
+    setState(() {
+      final savedProduct = _products
+          .where((product) => product.id == productId)
+          .firstOrNull;
+      if (savedProduct != null) savedProduct.pendingSync = true;
+      _syncStatus = _SyncStatus.waiting;
+      _selectedCategory = category;
+      _activeProduct = _editingProduct == null ? null : savedProduct;
+      _selectedImageBytes = null;
+      _removeProductImage = false;
+      _view = _editingProduct == null
+          ? _ProductsView.list
+          : _ProductsView.details;
+    });
   }
 
   Future<void> _showRestockSheet(_InventoryProduct product) async {
