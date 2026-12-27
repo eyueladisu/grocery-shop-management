@@ -9,6 +9,7 @@ import 'package:ohana/features/home/presentation/screens/developer_info_screen.d
 import 'package:ohana/features/products/presentation/screens/products_screen.dart';
 import 'package:ohana/features/reports/presentation/screens/reports_screen.dart';
 import 'package:ohana/features/sales/presentation/screens/sell_screen.dart';
+import 'package:flutter/services.dart';
 
 const _emerald = Color(0xFF12A876);
 const _cream = Color(0xFFFBF9F3);
@@ -67,6 +68,13 @@ class MyApp extends StatelessWidget {
               ModalRoute.of(context)?.settings.arguments == 'allSales',
         ),
       },
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+  value: SystemUiOverlayStyle.light,
+  child: MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.0,
+    child: child!,
+  ),
+),
       theme: ThemeData(
         useMaterial3: true,
         fontFamily: 'Poppins',

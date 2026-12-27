@@ -94,7 +94,7 @@ class _CreditScreenState extends State<CreditScreen> {
   _CreditFilter _activeFilter = _CreditFilter.all;
   _SyncStatus _syncStatus = _SyncStatus.synced;
   _CreditCustomer? _activeCustomer;
-  String _shopName = 'Abebe Mini Market';
+  String _shopName = 'Ohana Mini Market';
   String _shopId = '';
   String _userId = '';
   String? _loadError;

@@ -67,7 +67,7 @@ void main() {
     final customer = paymentMethod == 'credit'
         ? await (database.select(
             database.customers,
-          )..where((row) => row.name.equals('Abebe Kebede'))).getSingle()
+          )..where((row) => row.name.equals('Ohana Kebede'))).getSingle()
         : null;
     final sale = await database
         .into(database.sales)
@@ -114,7 +114,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HomePage), findsOneWidget);
-    expect(find.text('Abebe Mini Market'), findsOneWidget);
+    expect(find.text('Ohana Mini Market'), findsOneWidget);
     expect(find.text("Today's Performance"), findsOneWidget);
     expect(find.text('No sales recorded today'), findsOneWidget);
     expect(find.text('ETB 0.00'), findsNWidgets(3));
@@ -157,7 +157,7 @@ void main() {
       final now = DateTime.now();
       final customer = await (database.select(
         database.customers,
-      )..where((row) => row.name.equals('Abebe Kebede'))).getSingle();
+      )..where((row) => row.name.equals('Ohana Kebede'))).getSingle();
       await addReportSale(
         database,
         soldAt: now,
@@ -259,7 +259,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Walk-in Customer'), findsWidgets);
-      expect(find.text('Abebe Kebede'), findsOneWidget);
+      expect(find.text('Ohana Kebede'), findsOneWidget);
       expect(find.text('ETB 20.00'), findsWidgets);
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -719,16 +719,16 @@ void main() {
 
     final database = await createSeededDatabase();
     addTearDown(database.close);
-    final abebe = await (database.select(
+    final Ohana = await (database.select(
       database.customers,
-    )..where((customer) => customer.name.equals('Abebe Kebede'))).getSingle();
-    await addCreditSale(database, abebe.id, 40000);
+    )..where((customer) => customer.name.equals('Ohana Kebede'))).getSingle();
+    await addCreditSale(database, Ohana.id, 40000);
     final user = await database.select(database.users).getSingle();
     await database
         .into(database.payments)
         .insert(
           PaymentsCompanion.insert(
-            customerId: abebe.id,
+            customerId: Ohana.id,
             amountSantim: 10000,
             paidAt: DateTime.now(),
             userId: user.id,
@@ -750,9 +750,9 @@ void main() {
 
     await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Abebe Kebede'));
+    await tester.ensureVisible(find.text('Ohana Kebede'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Abebe Kebede'));
+    await tester.tap(find.text('Ohana Kebede'));
     await tester.pumpAndSettle();
     expect(find.text('Transaction History'), findsOneWidget);
     await tester.drag(find.byType(ListView).last, const Offset(0, -320));
@@ -772,10 +772,10 @@ void main() {
 
     final database = await createSeededDatabase();
     addTearDown(database.close);
-    final abebe = await (database.select(
+    final Ohana = await (database.select(
       database.customers,
-    )..where((customer) => customer.name.equals('Abebe Kebede'))).getSingle();
-    await addCreditSale(database, abebe.id, 125000);
+    )..where((customer) => customer.name.equals('Ohana Kebede'))).getSingle();
+    await addCreditSale(database, Ohana.id, 125000);
 
     await tester.pumpWidget(MyApp(database: database));
     await tester.tap(find.text('Credit').last);
@@ -791,8 +791,8 @@ void main() {
     );
     await tester.drag(find.byType(ListView).first, const Offset(0, -320));
     await tester.pumpAndSettle();
-    expect(find.text('Abebe Kebede'), findsOneWidget);
-    await tester.tap(find.text('Abebe Kebede').first);
+    expect(find.text('Ohana Kebede'), findsOneWidget);
+    await tester.tap(find.text('Ohana Kebede').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Record Payment'));
     await tester.pumpAndSettle();
@@ -818,7 +818,7 @@ void main() {
     expect(find.text('Waiting to sync'), findsOneWidget);
     final savedPayments = await (database.select(
       database.payments,
-    )..where((payment) => payment.customerId.equals(abebe.id))).get();
+    )..where((payment) => payment.customerId.equals(Ohana.id))).get();
     expect(savedPayments, hasLength(1));
     expect(savedPayments.single.amountSantim, 250);
     expect(
@@ -882,13 +882,13 @@ void main() {
     addTearDown(database.close);
     final customer = await (database.select(
       database.customers,
-    )..where((row) => row.name.equals('Abebe Kebede'))).getSingle();
+    )..where((row) => row.name.equals('Ohana Kebede'))).getSingle();
     await addCreditSale(database, customer.id, 10000);
 
     await tester.pumpWidget(MyApp(database: database));
     await tester.tap(find.text('Credit').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Abebe Kebede'));
+    await tester.tap(find.text('Ohana Kebede'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Record Payment'));
     await tester.pumpAndSettle();
@@ -924,13 +924,13 @@ void main() {
     addTearDown(database.close);
     final customer = await (database.select(
       database.customers,
-    )..where((row) => row.name.equals('Abebe Kebede'))).getSingle();
+    )..where((row) => row.name.equals('Ohana Kebede'))).getSingle();
     await addCreditSale(database, customer.id, 12500);
 
     await tester.pumpWidget(MyApp(database: database));
     await tester.tap(find.text('Credit').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Abebe Kebede'));
+    await tester.tap(find.text('Ohana Kebede'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Record Payment'));
     await tester.pumpAndSettle();
@@ -959,7 +959,7 @@ void main() {
       final now = DateTime.now();
       final customer = await (database.select(
         database.customers,
-      )..where((row) => row.name.equals('Abebe Kebede'))).getSingle();
+      )..where((row) => row.name.equals('Ohana Kebede'))).getSingle();
       await addReportSale(
         database,
         soldAt: now,
@@ -1285,11 +1285,11 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('Abebe Kebede'));
+    await tester.tap(find.text('Ohana Kebede'));
     await tester.tap(find.text('Complete Sale'));
     await tester.pumpAndSettle();
     expect(find.text('Sale Completed!'), findsOneWidget);
-    expect(find.text('Credit (Abebe Kebede)'), findsOneWidget);
+    expect(find.text('Credit (Ohana Kebede)'), findsOneWidget);
   });
 
   testWidgets('login page renders and requires credentials', (

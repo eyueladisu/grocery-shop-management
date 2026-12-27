@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:http/http.dart' as http;
 import 'package:ohana/data/local/app_database.dart';
 import 'package:ohana/features/auth/data/auth_session_store.dart';
+import 'package:ohana/features/products/data/product_image_service.dart';
 
 class SyncException implements Exception {
   const SyncException(this.message);
@@ -52,6 +54,7 @@ class SyncService {
   final AuthSessionStore _sessionStore;
   final Uri _apiBaseUri;
   final Duration requestTimeout;
+  final ProductImageService _productImageService = ProductImageService();
 
   Future<SyncResult> syncNow() async {
     final session = await _sessionStore.read();
@@ -235,14 +238,255 @@ class SyncService {
       }
     });
 
+    final imageErrors = await _syncProductImages(
+      accessToken: session.accessToken,
+      shopId: shop.id,
+    );
     return SyncResult(
       acknowledged: accepted.length,
       conflicts: conflicts
           .map((item) => item['recordId'])
           .whereType<String>()
           .toList(),
-      errors: errors.map((item) => item['error']).whereType<String>().toList(),
+      errors: [
+        ...errors.map((item) => item['error']).whereType<String>(),
+        ...imageErrors,
+      ],
     );
+  }
+
+  Future<List<String>> _syncProductImages({
+    required String accessToken,
+    required String shopId,
+  }) async {
+    final errors = <String>[];
+    const imageTimeout = Duration(seconds: 8);
+    final headers = {'authorization': 'Bearer $accessToken'};
+
+    final pendingUploads = await database.customSelect(
+      '''SELECT product_id, action, product_image_outbox.updated_at, products.image_path
+             FROM product_image_outbox
+             LEFT JOIN products ON products.id = product_image_outbox.product_id
+             ORDER BY product_image_outbox.updated_at
+             LIMIT 5''',
+    ).get();
+    for (final item in pendingUploads) {
+      final productId = item.read<String>('product_id');
+      final action = item.read<String>('action');
+      final updatedAt = item.read<int>('updated_at');
+      try {
+        final http.Response response;
+        if (action == 'upload') {
+          final imagePath = item.read<String?>('image_path');
+          if (imagePath == null) {
+            throw const FileSystemException(
+              'The local product photo is missing.',
+            );
+          }
+          response = await _client
+              .put(
+                _apiBaseUri.resolve('/api/product-images/$productId'),
+                headers: {...headers, 'content-type': 'image/jpeg'},
+                body: await File(imagePath).readAsBytes(),
+              )
+              .timeout(imageTimeout);
+        } else {
+          response = await _client
+              .delete(
+                _apiBaseUri.resolve('/api/product-images/$productId'),
+                headers: headers,
+              )
+              .timeout(imageTimeout);
+        }
+        if (response.statusCode != 201) {
+          throw SyncException(
+            'Picture upload returned server ${response.statusCode}.',
+          );
+        }
+        final body = _decodeBody(response.body);
+        final imageCursor = int.tryParse(body['cursor'] as String? ?? '');
+        if (imageCursor == null) {
+          throw const FormatException(
+            'The server returned an invalid picture cursor.',
+          );
+        }
+        await database.customStatement(
+          '''DELETE FROM product_image_outbox
+             WHERE product_id = ? AND action = ? AND updated_at = ?''',
+          [productId, action, updatedAt],
+        );
+        await database.customStatement(
+          'DELETE FROM product_image_inbox WHERE product_id = ? AND cursor <= ?',
+          [productId, imageCursor],
+        );
+      } catch (error) {
+        errors.add('Picture for product $productId is still waiting: $error');
+      }
+    }
+
+    try {
+      final state = await database
+          .customSelect(
+            'SELECT server_cursor FROM product_image_sync_state WHERE id = 1',
+          )
+          .getSingle();
+      final cursor = state.read<int>('server_cursor');
+      final response = await _client
+          .get(
+            _apiBaseUri.resolve('/api/product-images?cursor=$cursor'),
+            headers: headers,
+          )
+          .timeout(imageTimeout);
+      if (response.statusCode != 200) {
+        throw SyncException(
+          'Picture download list returned server ${response.statusCode}.',
+        );
+      }
+      final body = _decodeBody(response.body);
+      final nextCursorValue = body['nextCursor'];
+      if (nextCursorValue is! String) {
+        throw const FormatException(
+          'The server returned an invalid picture cursor.',
+        );
+      }
+      final nextCursor = int.tryParse(nextCursorValue);
+      if (nextCursor == null || nextCursor < cursor) {
+        throw const FormatException(
+          'The server returned an invalid picture cursor.',
+        );
+      }
+      final changes = _listField(body, 'changes');
+      await database.transaction(() async {
+        for (final change in changes) {
+          final eventCursor = int.tryParse(change['cursor'] as String? ?? '');
+          final productId = change['productId'];
+          final deleted = change['deleted'];
+          if (eventCursor == null ||
+              productId is! String ||
+              deleted is! bool ||
+              eventCursor > nextCursor) {
+            throw const FormatException(
+              'The server returned an invalid picture change.',
+            );
+          }
+          await database.customStatement(
+            '''INSERT OR IGNORE INTO product_image_inbox
+               (cursor, product_id, deleted) VALUES (?, ?, ?)''',
+            [eventCursor, productId, deleted ? 1 : 0],
+          );
+        }
+        await database.customStatement(
+          'UPDATE product_image_sync_state SET server_cursor = ? WHERE id = 1',
+          [nextCursor],
+        );
+      });
+    } catch (error) {
+      errors.add('Product picture downloads are still waiting: $error');
+      return errors;
+    }
+
+    final pendingDownloads = await database
+        .customSelect(
+          'SELECT cursor, product_id, deleted FROM product_image_inbox ORDER BY cursor LIMIT 5',
+        )
+        .get();
+    for (final item in pendingDownloads) {
+      final eventCursor = item.read<int>('cursor');
+      final productId = item.read<String>('product_id');
+      final deleted = item.read<int>('deleted') == 1;
+      String? newImagePath;
+      String? oldImagePath;
+      var applied = false;
+      try {
+        final localUpload = await database
+            .customSelect(
+              'SELECT 1 AS pending FROM product_image_outbox WHERE product_id = ?',
+              variables: [Variable.withString(productId)],
+            )
+            .get();
+        if (localUpload.isNotEmpty) continue;
+
+        if (!deleted) {
+          final image = await _client
+              .get(
+                _apiBaseUri.resolve(
+                  '/api/product-images/$productId?cursor=$eventCursor',
+                ),
+                headers: headers,
+              )
+              .timeout(imageTimeout);
+          if (image.statusCode != 200) {
+            throw SyncException(
+              'Picture download returned server ${image.statusCode}.',
+            );
+          }
+          newImagePath = await _productImageService.saveImage(
+            productId,
+            image.bodyBytes,
+          );
+        }
+
+        await database.transaction(() async {
+          final state = await database.select(database.syncState).getSingle();
+          await database.customStatement(
+            'UPDATE sync_state SET suppress_outbox = 1 WHERE id = ?',
+            [state.id],
+          );
+          try {
+            final pending = await database
+                .customSelect(
+                  'SELECT 1 AS pending FROM product_image_outbox WHERE product_id = ?',
+                  variables: [Variable.withString(productId)],
+                )
+                .get();
+            if (pending.isNotEmpty) return;
+            final product = await database
+                .customSelect(
+                  'SELECT image_path FROM products WHERE id = ? AND shop_id = ?',
+                  variables: [
+                    Variable.withString(productId),
+                    Variable.withString(shopId),
+                  ],
+                )
+                .getSingleOrNull();
+            if (product == null) return;
+            oldImagePath = product.read<String?>('image_path');
+            await database.customStatement(
+              'UPDATE products SET image_path = ? WHERE id = ? AND shop_id = ?',
+              [newImagePath, productId, shopId],
+            );
+            await database.customStatement(
+              'DELETE FROM product_image_inbox WHERE cursor = ?',
+              [eventCursor],
+            );
+            applied = true;
+          } finally {
+            await database.customStatement(
+              'UPDATE sync_state SET suppress_outbox = 0 WHERE id = ?',
+              [state.id],
+            );
+          }
+        });
+
+        if (!applied) {
+          await _productImageService.deleteImage(newImagePath);
+          continue;
+        }
+        if (oldImagePath != null && oldImagePath != newImagePath) {
+          await _productImageService.deleteImage(oldImagePath);
+        }
+      } catch (error) {
+        if (!applied && newImagePath != null) {
+          try {
+            await _productImageService.deleteImage(newImagePath);
+          } catch (cleanupError) {
+            errors.add('Could not clean up downloaded picture: $cleanupError');
+          }
+        }
+        errors.add('Picture for product $productId is still waiting: $error');
+      }
+    }
+    return errors;
   }
 
   Future<void> _recordAttemptFailure(

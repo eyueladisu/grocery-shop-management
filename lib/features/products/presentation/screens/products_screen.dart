@@ -1953,6 +1953,19 @@ class _ProductsScreenState extends State<ProductsScreen> {
             ),
           );
         }
+        if (newImagePath != null || _removeProductImage) {
+          await widget.database.customStatement(
+            '''INSERT INTO product_image_outbox (product_id, action, updated_at)
+             VALUES (?, ?, ?)
+             ON CONFLICT(product_id) DO UPDATE SET
+               action = excluded.action, updated_at = excluded.updated_at''',
+            [
+              productId,
+              _removeProductImage ? 'delete' : 'upload',
+              now.microsecondsSinceEpoch,
+            ],
+          );
+        }
 
         final existingUnits = await (widget.database.select(
           widget.database.productUnits,
@@ -2069,9 +2082,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
         }
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not save product: $errorMessage')),
       );
       return;
@@ -2087,9 +2098,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-                content: Text(
-                  'Product saved, but old photo could not be removed: $error',
-                ),
+              content: Text(
+                'Product saved, but old photo could not be removed: $error',
+              ),
             ),
           );
         }

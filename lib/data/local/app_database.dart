@@ -393,7 +393,7 @@ class AppDatabase extends _$AppDatabase {
       final shopId = _demoId('shop');
       final userId = _demoId('user');
       await into(shops).insert(
-        ShopsCompanion.insert(id: Value(shopId), name: 'Abebe Mini Market'),
+        ShopsCompanion.insert(id: Value(shopId), name: 'Ohana Mini Market'),
       );
       await into(users).insert(
         UsersCompanion.insert(
@@ -706,7 +706,7 @@ class AppDatabase extends _$AppDatabase {
     if (existing.isNotEmpty) return;
 
     const demoCustomers = [
-      ('Abebe Kebede', '+251 91 234 5678'),
+      ('Ohana Kebede', '+251 91 234 5678'),
       ('Tigist Haile', '+251 92 881 4410'),
       ('Mekonnen Tadesse', '+251 91 109 3321'),
     ];
@@ -722,8 +722,43 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  Future<void> _createProductImageSyncTables({
+    required bool queueExistingImages,
+  }) async {
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS product_image_outbox (
+        product_id TEXT PRIMARY KEY NOT NULL,
+        action TEXT NOT NULL CHECK (action IN ('upload', 'delete')),
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS product_image_inbox (
+        cursor INTEGER PRIMARY KEY NOT NULL,
+        product_id TEXT NOT NULL,
+        deleted INTEGER NOT NULL CHECK (deleted IN (0, 1))
+      )
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS product_image_sync_state (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        server_cursor INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await customStatement(
+      'INSERT OR IGNORE INTO product_image_sync_state (id, server_cursor) VALUES (1, 0)',
+    );
+    if (queueExistingImages) {
+      await customStatement('''
+        INSERT OR IGNORE INTO product_image_outbox (product_id, action, updated_at)
+        SELECT id, 'upload', CAST(strftime('%s', 'now') AS INTEGER) * 1000000
+        FROM products WHERE image_path IS NOT NULL
+      ''');
+    }
+  }
+
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -735,6 +770,7 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'ALTER TABLE sync_state ADD COLUMN suppress_outbox INTEGER NOT NULL DEFAULT 0',
       );
+      await _createProductImageSyncTables(queueExistingImages: false);
       for (final statement in syncTriggerStatements) {
         await customStatement(statement);
       }
@@ -749,7 +785,12 @@ class AppDatabase extends _$AppDatabase {
         );
       }
       if (from < 3) {
-        await customStatement('ALTER TABLE products ADD COLUMN image_path TEXT');
+        await customStatement(
+          'ALTER TABLE products ADD COLUMN image_path TEXT',
+        );
+      }
+      if (from < 4) {
+        await _createProductImageSyncTables(queueExistingImages: true);
       }
       for (final statement in syncTriggerStatements) {
         await customStatement(statement);

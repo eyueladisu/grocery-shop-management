@@ -615,7 +615,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Widget _buildHeader() {
     return AppScreenHeader(
       title: 'Reports',
-      subtitle: 'Abebe Mini Market · Shared activity',
+      subtitle: 'Ohana Mini Market · Shared activity',
       subtitleFontSize: 11,
       trailing: AppSyncStatusPill(
         database: widget.database,
