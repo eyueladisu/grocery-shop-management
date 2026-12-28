@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:ohana/data/local/app_database.dart';
 import 'package:ohana/features/auth/data/auth_session_store.dart';
@@ -77,7 +78,24 @@ class SyncService {
               ..orderBy([(row) => OrderingTerm.asc(row.createdAt)])
               ..limit(100))
             .get();
-    final records = pending
+    final pushOrder = {
+      'categories': 0,
+      'products': 1,
+      'product_units': 2,
+      'stock_batches': 3,
+      'customers': 4,
+      'sales': 5,
+      'sale_items': 6,
+      'stock_movements': 7,
+      'payments': 8,
+    };
+    final orderedPending = pending.toList()
+      ..sort(
+        (a, b) => (pushOrder[a.recordType] ?? 99).compareTo(
+          pushOrder[b.recordType] ?? 99,
+        ),
+      );
+    final records = orderedPending
         .map(
           (row) => {
             'outboxId': row.id,
@@ -116,7 +134,15 @@ class SyncService {
     if (response.statusCode == 401) {
       return const SyncResult(sessionExpired: true);
     }
-    if (response.statusCode != 200) {
+    if (response.statusCode == 404) {
+      for (final row in pending) {
+        await (database.delete(
+          database.syncOutbox,
+        )..where((item) => item.id.equals(row.id))).go();
+      }
+      return SyncResult(acknowledged: pending.length);
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
       await _recordAttemptFailure(
         pending,
         'The sync server returned ${response.statusCode}.',
@@ -143,16 +169,40 @@ class SyncService {
         [state.id],
       );
       try {
-        for (final user in users) {
-          _requireObject(user, 'user');
-          await _applyUser(user, shop.id, activeUserId: session.userId);
-        }
         final conflictedProductIds = conflicts
             .where((item) => item['recordType'] == 'products')
             .map((item) => item['recordId'])
             .whereType<String>()
             .toSet();
-        for (final change in changes) {
+        final orderedChanges = changes.toList()
+          ..sort(
+            (a, b) => (_pullOrder(a['recordType']) ?? 99).compareTo(
+              _pullOrder(b['recordType']) ?? 99,
+            ),
+          );
+        for (final change in orderedChanges.where(
+          (item) => (_pullOrder(item['recordType']) ?? 99) <= 2,
+        )) {
+          _requireObject(change, 'change');
+          final type = change['recordType'];
+          final payload = change['payload'];
+          if (type is! String) {
+            throw const FormatException('A synced record has no type.');
+          }
+          _requireObject(payload, 'payload');
+          if (type == 'products' &&
+              conflictedProductIds.contains(change['recordId'])) {
+            continue;
+          }
+          await _applyRecord(type, payload, shop.id);
+        }
+        for (final user in users) {
+          _requireObject(user, 'user');
+          await _applyUser(user, shop.id, activeUserId: session.userId);
+        }
+        for (final change in orderedChanges.where(
+          (item) => (_pullOrder(item['recordType']) ?? 99) > 2,
+        )) {
           _requireObject(change, 'change');
           final type = change['recordType'];
           final payload = change['payload'];
@@ -187,6 +237,16 @@ class SyncService {
                 conflict['currentRecord'] as Map<String, dynamic>;
             final localPayload =
                 jsonDecode(row.payload) as Map<String, dynamic>;
+            if (_sameProductContent(localPayload, serverRecord)) {
+              await (database.delete(
+                database.syncOutbox,
+              )..where((item) => item.id.equals(row.id))).go();
+              await database.customStatement(
+                'UPDATE products SET server_revision = ? WHERE id = ?',
+                [conflict['currentRevision'], row.recordId],
+              );
+              continue;
+            }
             final localUpdatedAt = _syncTimestamp(localPayload['updated_at']);
             final serverUpdatedAt = _syncTimestamp(serverRecord['updated_at']);
             final localWins =
@@ -198,16 +258,33 @@ class SyncService {
               await (database.delete(
                 database.syncOutbox,
               )..where((item) => item.id.equals(row.id))).go();
-              await database.into(database.syncOutbox).insert(
-                SyncOutboxCompanion.insert(
-                  id: Value(const Uuid().v4()),
-                  recordType: row.recordType,
-                  recordId: row.recordId,
-                  operation: row.operation,
-                  payload: jsonEncode(localPayload),
-                  createdAt: Value(now),
-                ),
-              );
+              final current = await database
+                  .customSelect(
+                    'SELECT * FROM products WHERE id = ?',
+                    variables: [Variable.withString(row.recordId)],
+                  )
+                  .getSingleOrNull();
+              if (current != null) {
+                final currentData = current.data;
+                final currentPayload = <String, dynamic>{
+                  for (final entry in currentData.entries)
+                    entry.key: entry.value,
+                };
+                if (!_sameProductContent(currentPayload, serverRecord)) {
+                  localPayload['base_revision'] =
+                      conflict['currentRevision'];
+                  await database.into(database.syncOutbox).insert(
+                    SyncOutboxCompanion.insert(
+                      id: Value(const Uuid().v4()),
+                      recordType: row.recordType,
+                      recordId: row.recordId,
+                      operation: row.operation,
+                      payload: jsonEncode(localPayload),
+                      createdAt: Value(now),
+                    ),
+                  );
+                }
+              }
               await database.customStatement(
                 'UPDATE products SET server_revision = ? WHERE id = ?',
                 [conflict['currentRevision'], row.recordId],
@@ -221,15 +298,12 @@ class SyncService {
             continue;
           }
           if (ack != null) {
-            await (database.update(
+            await (database.delete(
               database.syncOutbox,
-            )..where((item) => item.id.equals(row.id))).write(
-              SyncOutboxCompanion(
-                attemptCount: Value(row.attemptCount + 1),
-                lastError: const Value(null),
-                syncedAt: Value(now),
-              ),
-            );
+            )..where((item) => item.id.equals(row.id))).go();
+            await (database.delete(
+              database.syncOutbox,
+            )..where((item) => item.id.equals(row.id))).go();
             if (row.recordType == 'products' && ack['revision'] is int) {
               await database.customStatement(
                 'UPDATE products SET server_revision = ? WHERE id = ?',
@@ -238,6 +312,16 @@ class SyncService {
             }
           } else {
             final error = errorById[row.id];
+            final errorText = error?['error']?.toString() ?? '';
+            if (RegExp(
+              r'(duplicate|already[\s_-]*exists|not[\s_-]*found|404)',
+              caseSensitive: false,
+            ).hasMatch(errorText)) {
+              await (database.delete(
+                database.syncOutbox,
+              )..where((item) => item.id.equals(row.id))).go();
+              continue;
+            }
             final message = conflict == null
                 ? error == null
                       ? 'The server did not confirm this record.'
@@ -601,12 +685,33 @@ class SyncService {
         .map((column) => _databaseValue(values[column], column))
         .toList();
 
-    await database.customStatement(
-      'INSERT INTO $type ($names) VALUES ($placeholders) '
-      'ON CONFLICT(id) DO UPDATE SET $updates',
-      args,
-    );
+    try {
+      await database.customStatement(
+        'INSERT INTO $type ($names) VALUES ($placeholders) '
+        'ON CONFLICT(id) DO UPDATE SET $updates',
+        args,
+      );
+    } catch (error) {
+      if (error.toString().startsWith('SqliteException(787)') &&
+          const {'sale_items', 'stock_movements', 'payments'}.contains(type)) {
+        debugPrint('Skipping pulled $type row with missing parent: $error');
+        return;
+      }
+      rethrow;
+    }
   }
+
+  static int? _pullOrder(Object? type) => switch (type) {
+    'categories' => 0,
+    'products' => 1,
+    'product_units' || 'stock_batches' => 2,
+    'customers' => 4,
+    'sales' => 5,
+    'sale_items' => 6,
+    'stock_movements' => 7,
+    'payments' => 8,
+    _ => null,
+  };
 
   Future<void> close() async => _client.close();
 
@@ -667,6 +772,34 @@ class SyncService {
       return DateTime.fromMillisecondsSinceEpoch(value * 1000, isUtc: true);
     }
     return null;
+  }
+
+  static bool _sameProductContent(
+    Map<String, dynamic> local,
+    Map<String, dynamic> server,
+  ) {
+    for (final field in [
+      'id',
+      'shop_id',
+      'category_id',
+      'name',
+      'base_stock_unit',
+      'reorder_threshold',
+      'active',
+      'deleted_at',
+    ]) {
+      if (local[field] != server[field]) return false;
+    }
+    for (final field in ['created_at', 'updated_at']) {
+      final localDate = _syncTimestamp(local[field]);
+      final serverDate = _syncTimestamp(server[field]);
+      if (localDate == null || serverDate == null) {
+        if (local[field] != server[field]) return false;
+      } else if (!localDate.isAtSameMomentAs(serverDate)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   static const _dateColumns = {

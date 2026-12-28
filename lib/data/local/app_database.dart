@@ -871,14 +871,18 @@ return;
         await customStatement(statement);
       }
       if (from < 2) {
-        for (final tableName in syncTrackedTables) {
-          await customStatement('UPDATE $tableName SET id = id');
+        await customStatement('UPDATE sync_state SET suppress_outbox = 1');
+        try {
+          for (final tableName in syncTrackedTables) {
+            await customStatement('UPDATE $tableName SET id = id');
+          }
+        } finally {
+          await customStatement('UPDATE sync_state SET suppress_outbox = 0');
         }
       }
     },
     beforeOpen: (OpeningDetails details) async {
       await customStatement('PRAGMA foreign_keys = ON');
-      await _cleanupDemoData();
     },
   );
 }
