@@ -133,6 +133,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
   final _nameController = TextEditingController();
   final _newCategoryController = TextEditingController();
   final _itemsPerPackController = TextEditingController();
+  final _packPriceController = TextEditingController();
+  final _boxSizeController = TextEditingController();
+  final _boxPriceController = TextEditingController();
   final _costController = TextEditingController();
   final _priceController = TextEditingController();
   final _stockController = TextEditingController();
@@ -187,6 +190,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
     _nameController.dispose();
     _newCategoryController.dispose();
     _itemsPerPackController.dispose();
+    _packPriceController.dispose();
+    _boxSizeController.dispose();
+    _boxPriceController.dispose();
     _costController.dispose();
     _priceController.dispose();
     _stockController.dispose();
@@ -1208,10 +1214,73 @@ class _ProductsScreenState extends State<ProductsScreen> {
                                 : null;
                           },
                         ),
+                        const SizedBox(height: 12),
+                        _formField(
+                          label: 'Pack Price (ETB)',
+                          controller: _packPriceController,
+                          hint: 'e.g. 120.00',
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          validator: _validateOptionalPackPrice,
+                        ),
+                        const SizedBox(height: 12),
+                        _formField(
+                          label: 'Packs per box (optional)',
+                          controller: _boxSizeController,
+                          hint: 'e.g. 10',
+                          keyboardType: TextInputType.number,
+                          validator: (value) {
+                            if ((value ?? '').trim().isEmpty) return null;
+                            final count = int.tryParse(value!);
+                            return count == null || count < 2
+                                ? 'Enter at least 2 packs per box.'
+                                : null;
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        _formField(
+                          label: 'Box Price (ETB)',
+                          controller: _boxPriceController,
+                          hint: 'e.g. 1000.00',
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          validator: _validateOptionalBoxPrice,
+                        ),
                         const SizedBox(height: 4),
                         const Text(
                           'Supports selling both complete packs and individual items with automatic stock conversion.',
                           style: TextStyle(color: _mutedInk, fontSize: 12),
+                        ),
+                      ] else if (_selectedUnitType != _SellingUnitType.pack) ...[
+                        const Divider(height: 24, color: _outline),
+                        _formField(
+                          label: 'Items per pack (optional)',
+                          controller: _itemsPerPackController,
+                          hint: 'e.g. 24',
+                          keyboardType: TextInputType.number,
+                          validator: (value) {
+                            final size = (value ?? '').trim();
+                            if (size.isEmpty &&
+                                _packPriceController.text.trim().isEmpty) {
+                              return null;
+                            }
+                            final count = int.tryParse(size);
+                            return count == null || count < 2
+                                ? 'Enter at least 2 items per pack.'
+                                : null;
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        _formField(
+                          label: 'Pack Price (ETB)',
+                          controller: _packPriceController,
+                          hint: 'e.g. 120.00',
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          validator: _validateOptionalPackPrice,
                         ),
                       ],
                     ],
@@ -1636,7 +1705,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
     AppNavigation.goTo(context, destination);
   }
 
-  void _openForm({_InventoryProduct? product}) {
+  Future<void> _openForm({_InventoryProduct? product}) async {
     _editingProduct = product;
     _formReturnToDetails = product != null;
     _selectedCategory =
@@ -1652,7 +1721,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
     _removeProductImage = false;
     _nameController.text = product?.name ?? '';
     _newCategoryController.clear();
-    _itemsPerPackController.text = '${product?.itemsPerPack ?? 12}';
+    _itemsPerPackController.text = '${product?.itemsPerPack ?? ''}';
+    _packPriceController.clear();
+    _boxSizeController.clear();
+    _boxPriceController.clear();
     _costController.text = product == null
         ? ''
         : _decimalBirr(product.costSantim);
@@ -1666,7 +1738,79 @@ class _ProductsScreenState extends State<ProductsScreen> {
     _thresholdController.text = product == null
         ? '5'
         : _formatQuantity(product.threshold);
+    if (product != null) {
+      final saleUnits =
+          await (widget.database.select(widget.database.productUnits)
+                ..where(
+                  (unit) =>
+                      unit.productId.equals(product.id) &
+                      unit.unitRole.equals('sale'),
+                ))
+              .get();
+      final packUnit = saleUnits
+          .where(
+            (unit) =>
+                unit.unitType == 'pack' ||
+                unit.label.toLowerCase().startsWith('pack') ||
+                unit.label.toLowerCase() == 'single pack',
+          )
+          .firstOrNull;
+      final boxUnit = saleUnits
+          .where(
+            (unit) =>
+                unit.unitType == 'box' ||
+                unit.label.toLowerCase().startsWith('box'),
+          )
+          .firstOrNull;
+      if (packUnit != null) {
+        if (_selectedUnitType != _SellingUnitType.singleFromPack) {
+          _itemsPerPackController.text = '${packUnit.quantityInStockUnits}';
+        }
+        if (packUnit.sellingPriceSantim != null) {
+          _packPriceController.text = _decimalBirr(
+            packUnit.sellingPriceSantim!,
+          );
+        }
+      }
+      if (boxUnit != null && packUnit != null) {
+        _boxSizeController.text =
+            '${boxUnit.quantityInStockUnits ~/ packUnit.quantityInStockUnits}';
+        if (boxUnit.sellingPriceSantim != null) {
+          _boxPriceController.text = _decimalBirr(
+            boxUnit.sellingPriceSantim!,
+          );
+        }
+      }
+    }
     setState(() => _view = _ProductsView.form);
+  }
+
+  String? _validateOptionalPackPrice(String? value) {
+    final size = _itemsPerPackController.text.trim();
+    if (value == null || value.trim().isEmpty) {
+      return size.isNotEmpty && _selectedUnitType != _SellingUnitType.singleFromPack
+          ? 'Enter the pack price.'
+          : null;
+    }
+    final price = _parseBirr(value);
+    return price == null || price <= 0
+        ? 'Enter a valid pack price.'
+        : size.isEmpty
+        ? 'Enter the items per pack.'
+        : null;
+  }
+
+  String? _validateOptionalBoxPrice(String? value) {
+    final size = _boxSizeController.text.trim();
+    if (value == null || value.trim().isEmpty) {
+      return size.isNotEmpty ? 'Enter the box price.' : null;
+    }
+    final price = _parseBirr(value);
+    return price == null || price <= 0
+        ? 'Enter a valid box price.'
+        : size.isEmpty
+        ? 'Enter the packs per box.'
+        : null;
   }
 
   void _closeForm() {
@@ -1974,7 +2118,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
             .where((unit) => unit.unitRole == 'stock')
             .firstOrNull;
         final saleUnit = existingUnits
-            .where((unit) => unit.unitRole == 'sale')
+            .where(
+              (unit) => unit.unitRole == 'sale' && unit.isDefaultForSale,
+            )
             .firstOrNull;
         await _upsertProductUnit(
           existing: stockUnit,
@@ -1996,6 +2142,59 @@ class _ProductsScreenState extends State<ProductsScreen> {
           sellingPriceSantim: price,
           isDefaultForSale: true,
         );
+        final extraSaleUnits = existingUnits.where(
+          (unit) => unit.unitRole == 'sale' && !unit.isDefaultForSale,
+        );
+        final packUnit = extraSaleUnits
+            .where(
+              (unit) =>
+                  unit.unitType == 'pack' ||
+                  unit.label.toLowerCase().startsWith('pack') ||
+                  unit.label.toLowerCase() == 'single pack',
+            )
+            .firstOrNull;
+        final boxUnit = extraSaleUnits
+            .where(
+              (unit) =>
+                  unit.unitType == 'box' ||
+                  unit.label.toLowerCase().startsWith('box'),
+            )
+            .firstOrNull;
+        final packSize = _selectedUnitType == _SellingUnitType.singleFromPack
+            ? itemsPerPack
+            : int.tryParse(_itemsPerPackController.text);
+        final packPrice = _parseBirr(_packPriceController.text);
+        if (packSize != null && packPrice != null) {
+          await _upsertProductUnit(
+            existing: packUnit,
+            productId: productId,
+            label: _selectedUnitType == _SellingUnitType.singleFromPack
+                ? 'Single pack'
+                : 'Pack ($packSize $stockUnitLabel)',
+            unitType: 'pack',
+            quantityInStockUnits: packSize,
+            unitRole: 'sale',
+            sellingPriceSantim: packPrice,
+            isDefaultForSale: false,
+          );
+        }
+        final packsPerBox = int.tryParse(_boxSizeController.text);
+        final boxPrice = _parseBirr(_boxPriceController.text);
+        if (_selectedUnitType == _SellingUnitType.singleFromPack &&
+            packSize != null &&
+            packsPerBox != null &&
+            boxPrice != null) {
+          await _upsertProductUnit(
+            existing: boxUnit,
+            productId: productId,
+            label: 'Box ($packsPerBox packs)',
+            unitType: 'box',
+            quantityInStockUnits: packsPerBox * packSize,
+            unitRole: 'sale',
+            sellingPriceSantim: boxPrice,
+            isDefaultForSale: false,
+          );
+        }
 
         final movements = await (widget.database.select(
           widget.database.stockMovements,
