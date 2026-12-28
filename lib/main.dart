@@ -68,13 +68,15 @@ class MyApp extends StatelessWidget {
               ModalRoute.of(context)?.settings.arguments == 'allSales',
         ),
       },
-      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-  value: SystemUiOverlayStyle.light,
-  child: MediaQuery.withClampedTextScaling(
-    maxScaleFactor: 1.0,
-    child: child!,
-  ),
-),
+           builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(0.87),
+          ),
+          child: child!,
+        ),
+      ),
       theme: ThemeData(
         useMaterial3: true,
         fontFamily: 'Poppins',

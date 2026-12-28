@@ -693,7 +693,14 @@ class SyncService {
       );
     } catch (error) {
       if (error.toString().startsWith('SqliteException(787)') &&
-          const {'sale_items', 'stock_movements', 'payments'}.contains(type)) {
+          const {
+            'product_units',
+            'stock_batches',
+            'product_image_changes',
+            'sale_items',
+            'stock_movements',
+            'payments',
+          }.contains(type)) {
         debugPrint('Skipping pulled $type row with missing parent: $error');
         return;
       }
@@ -704,7 +711,7 @@ class SyncService {
   static int? _pullOrder(Object? type) => switch (type) {
     'categories' => 0,
     'products' => 1,
-    'product_units' || 'stock_batches' => 2,
+    'product_units' || 'stock_batches' || 'product_image_changes' => 2,
     'customers' => 4,
     'sales' => 5,
     'sale_items' => 6,
