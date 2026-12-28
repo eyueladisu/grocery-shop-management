@@ -386,7 +386,7 @@ class AppDatabase extends _$AppDatabase {
 
       final existingShops = await select(shops).get();
       if (existingShops.isNotEmpty) {
-        await _seedDemoCustomersIfEmpty(existingShops.first.id);
+        // await _seedDemoCustomersIfEmpty(existingShops.first.id);
         return;
       }
 
@@ -403,7 +403,7 @@ class AppDatabase extends _$AppDatabase {
           phone: '+251900000000',
         ),
       );
-      await _seedDemoCustomersIfEmpty(shopId);
+      // await _seedDemoCustomersIfEmpty(shopId);
 
       const categoryNames = [
         'Beverages',
@@ -421,7 +421,7 @@ class AppDatabase extends _$AppDatabase {
           CategoriesCompanion.insert(id: Value(id), shopId: shopId, name: name),
         );
       }
-
+return;
       final now = DateTime.now();
       final demoProducts = [
         _DemoProduct(
