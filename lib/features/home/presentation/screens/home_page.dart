@@ -338,8 +338,6 @@ class _HomePageState extends State<HomePage> {
       if (!mounted) return;
       final message = result.sessionExpired
           ? 'Sign in to sync. Offline sales remain available.'
-          : result.conflicts.isNotEmpty
-          ? 'Product edit conflict needs review: ${result.conflicts.join(', ')}'
           : result.errors.isNotEmpty
           ? 'Some records are still waiting: ${result.errors.join(', ')}'
           : result.acknowledged > 0

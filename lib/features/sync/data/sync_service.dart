@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:ohana/data/local/app_database.dart';
 import 'package:ohana/features/auth/data/auth_session_store.dart';
 import 'package:ohana/features/products/data/product_image_service.dart';
+import 'package:uuid/uuid.dart';
 
 class SyncException implements Exception {
   const SyncException(this.message);
@@ -177,6 +178,48 @@ class SyncService {
         final now = DateTime.now();
         for (final row in pending) {
           final ack = acceptedById[row.id];
+          final conflict = conflictById[row.id];
+          if (conflict != null &&
+              row.recordType == 'products' &&
+              conflict['currentRevision'] is int &&
+              conflict['currentRecord'] is Map<String, dynamic>) {
+            final serverRecord =
+                conflict['currentRecord'] as Map<String, dynamic>;
+            final localPayload =
+                jsonDecode(row.payload) as Map<String, dynamic>;
+            final localUpdatedAt = _syncTimestamp(localPayload['updated_at']);
+            final serverUpdatedAt = _syncTimestamp(serverRecord['updated_at']);
+            final localWins =
+                localUpdatedAt != null &&
+                serverUpdatedAt != null &&
+                localUpdatedAt.isAfter(serverUpdatedAt);
+            if (localWins) {
+              localPayload['base_revision'] = conflict['currentRevision'];
+              await (database.delete(
+                database.syncOutbox,
+              )..where((item) => item.id.equals(row.id))).go();
+              await database.into(database.syncOutbox).insert(
+                SyncOutboxCompanion.insert(
+                  id: Value(const Uuid().v4()),
+                  recordType: row.recordType,
+                  recordId: row.recordId,
+                  operation: row.operation,
+                  payload: jsonEncode(localPayload),
+                  createdAt: Value(now),
+                ),
+              );
+              await database.customStatement(
+                'UPDATE products SET server_revision = ? WHERE id = ?',
+                [conflict['currentRevision'], row.recordId],
+              );
+            } else {
+              await _applyRecord('products', serverRecord, shop.id);
+              await (database.delete(
+                database.syncOutbox,
+              )..where((item) => item.id.equals(row.id))).go();
+            }
+            continue;
+          }
           if (ack != null) {
             await (database.update(
               database.syncOutbox,
@@ -194,7 +237,6 @@ class SyncService {
               );
             }
           } else {
-            final conflict = conflictById[row.id];
             final error = errorById[row.id];
             final message = conflict == null
                 ? error == null
@@ -244,10 +286,7 @@ class SyncService {
     );
     return SyncResult(
       acknowledged: accepted.length,
-      conflicts: conflicts
-          .map((item) => item['recordId'])
-          .whereType<String>()
-          .toList(),
+      conflicts: const [],
       errors: [
         ...errors.map((item) => item['error']).whereType<String>(),
         ...imageErrors,
@@ -620,6 +659,14 @@ class SyncService {
     }
     if (_booleanColumns.contains(column)) return value == true ? 1 : 0;
     return value;
+  }
+
+  static DateTime? _syncTimestamp(Object? value) {
+    if (value is String) return DateTime.tryParse(value);
+    if (value is int) {
+      return DateTime.fromMillisecondsSinceEpoch(value * 1000, isUtc: true);
+    }
+    return null;
   }
 
   static const _dateColumns = {

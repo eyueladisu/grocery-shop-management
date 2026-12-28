@@ -391,19 +391,9 @@ class AppDatabase extends _$AppDatabase {
       }
 
       final shopId = _demoId('shop');
-      final userId = _demoId('user');
       await into(shops).insert(
         ShopsCompanion.insert(id: Value(shopId), name: 'Ohana Mini Market'),
       );
-      await into(users).insert(
-        UsersCompanion.insert(
-          id: Value(userId),
-          shopId: shopId,
-          displayName: 'Demo User',
-          phone: '+251900000000',
-        ),
-      );
-      // await _seedDemoCustomersIfEmpty(shopId);
 
       const categoryNames = [
         'Beverages',
@@ -423,6 +413,7 @@ class AppDatabase extends _$AppDatabase {
       }
 return;
       final now = DateTime.now();
+      final userId = _demoId('user');
       final demoProducts = [
         _DemoProduct(
           name: 'Ambo Water 1L',
@@ -699,6 +690,90 @@ return;
     });
   }
 
+  Future<void> _cleanupDemoData() async {
+    try {
+      await customStatement('''
+        CREATE TABLE IF NOT EXISTS demo_cleanup_state (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          completed INTEGER NOT NULL
+        )
+      ''');
+      final completed = await customSelect(
+        'SELECT completed FROM demo_cleanup_state WHERE id = 1',
+      ).getSingleOrNull();
+      if (completed?.read<int>('completed') == 1) return;
+
+      await transaction(() async {
+        await customStatement('PRAGMA defer_foreign_keys = ON');
+        final saleIds = [
+          '39eb7b65-17ce-4d06-8c71-375b68052924',
+          'c00b7331-18ea-4324-ad9a-b963fe7bc8ae',
+        ];
+        final customerIds = [
+          '4ed167d0-afb9-599b-a6eb-cd16b0205c97',
+          'be0183c5-2731-5558-9ba0-07c0dc42396c',
+          '4582c159-08e6-586a-8d2b-795abf9efe93',
+        ];
+        final itemIds = await customSelect(
+          'SELECT id FROM sale_items WHERE sale_id IN (?, ?)',
+          variables: [
+            Variable.withString(saleIds[0]),
+            Variable.withString(saleIds[1]),
+          ],
+        ).get();
+        await customStatement(
+          'DELETE FROM sale_items WHERE sale_id IN (?, ?)',
+          saleIds,
+        );
+        await customStatement(
+          'DELETE FROM sales WHERE id IN (?, ?)',
+          saleIds,
+        );
+
+        final movementColumns = await customSelect(
+          "PRAGMA table_info('stock_movements')",
+        ).get();
+        final columns = movementColumns
+            .map((row) => row.read<String>('name'))
+            .toSet();
+        final links = <String>[];
+        final variables = <Object?>[];
+        if (columns.contains('related_sale_id')) {
+          links.add('related_sale_id IN (?, ?)');
+          variables.addAll(saleIds);
+        }
+        if (columns.contains('related_sale_item_id') && itemIds.isNotEmpty) {
+          final itemPlaceholders = List.filled(itemIds.length, '?').join(', ');
+          links.add('related_sale_item_id IN ($itemPlaceholders)');
+          variables.addAll(
+            itemIds.map((row) => row.read<String>('id')),
+          );
+        }
+        if (links.isNotEmpty) {
+          await customStatement(
+            'DELETE FROM stock_movements WHERE ${links.join(' OR ')}',
+            variables,
+          );
+        }
+
+        final customerPlaceholders = List.filled(customerIds.length, '?').join(', ');
+        await customStatement(
+          'DELETE FROM payments WHERE customer_id IN ($customerPlaceholders)',
+          customerIds,
+        );
+        await customStatement(
+          'DELETE FROM customers WHERE id IN ($customerPlaceholders)',
+          customerIds,
+        );
+        await customStatement(
+          'INSERT OR REPLACE INTO demo_cleanup_state (id, completed) VALUES (1, 1)',
+        );
+      });
+    } catch (_) {
+      // Startup must continue if cleanup is unavailable; a later open retries it.
+    }
+  }
+
   Future<void> _seedDemoCustomersIfEmpty(String shopId) async {
     final existing = await (select(
       customers,
@@ -803,6 +878,7 @@ return;
     },
     beforeOpen: (OpeningDetails details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      await _cleanupDemoData();
     },
   );
 }
