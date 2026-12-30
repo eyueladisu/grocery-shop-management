@@ -9,6 +9,7 @@ import 'package:ohana/core/presentation/widgets/app_bottom_navigation_bar.dart';
 import 'package:ohana/core/presentation/widgets/app_screen_header.dart';
 import 'package:ohana/core/presentation/widgets/app_sync_status_pill.dart';
 import 'package:ohana/data/local/app_database.dart';
+import 'package:ohana/features/reports/presentation/report_export.dart';
 
 const _forest = Color(0xFF0B3D2E);
 const _emerald = Color(0xFF12A876);
@@ -871,15 +872,148 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
           ),
           const SizedBox(height: 7),
-          Text(
-            rangeText,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: _mutedInk, fontSize: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  rangeText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: _mutedInk, fontSize: 10),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _reportSnapshot == null
+                    ? null
+                    : _showDownloadOptions,
+                icon: const Icon(Icons.download, size: 18),
+                label: const Text('Download'),
+                style: TextButton.styleFrom(foregroundColor: _forest),
+              ),
+            ],
           ),
         ],
       ),
     );
+  }
+
+  void _showDownloadOptions() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _cream,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf, color: _forest),
+              title: const Text('Download as PDF', style: TextStyle(color: Colors.black)),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                unawaited(_downloadReport(asPdf: true));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.table_chart, color: _forest),
+              title: const Text('Download as Excel', style: TextStyle(color: Colors.black)),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                unawaited(_downloadReport(asPdf: false));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _downloadReport({required bool asPdf}) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final snapshot = _reportSnapshot!;
+    final data = _buildReportData(snapshot);
+    final range = _periodBounds(_activePeriod);
+    final periodName = switch (_activePeriod) {
+      _ReportPeriod.today => 'Daily',
+      _ReportPeriod.week => 'Weekly',
+      _ReportPeriod.month => 'Monthly',
+      _ReportPeriod.custom => 'Custom',
+    };
+    // The PDF font cannot draw these symbols, so use simple ones.
+    String clean(String text) => text
+        .replaceAll('×', 'x')
+        .replaceAll('–', '-')
+        .replaceAll('·', '-');
+    final sales = snapshot.sales.where(
+      (sale) =>
+          !sale.date.isBefore(range.start) && sale.date.isBefore(range.end),
+    );
+    final day = range.start;
+
+    try {
+      final path = await saveReport(
+        asPdf: asPdf,
+        fileName: 'Ohana_${periodName}_${day.year}-${day.month}-${day.day}',
+        title: clean(
+          'Ohana $periodName Report: ${_periodRangeLabel(_activePeriod)}',
+        ),
+        sections: [
+          ReportSection(
+            title: 'Summary',
+            headers: ['Item', 'Value'],
+            rows: [
+              ['Total sales', _formatMoney(data.salesSantim)],
+              ['Profit', _formatMoney(data.profitSantim)],
+              ['Number of sales', '${data.transactionCount}'],
+              ['Cash sales', _formatMoney(data.cashSantim)],
+              ['Credit sales', _formatMoney(data.creditSantim)],
+              ['Credit repayments', _formatMoney(data.repaymentsSantim)],
+            ],
+          ),
+          ReportSection(
+            title: 'Sales',
+            headers: ['Date', 'Items', 'Payment', 'User', 'Total', 'Profit'],
+            rows: [
+              for (final sale in sales)
+                [
+                  clean(sale.time),
+                  clean(sale.summary),
+                  sale.payment,
+                  sale.user,
+                  _formatMoney(sale.totalSantim),
+                  _formatMoney(sale.profitSantim),
+                ],
+            ],
+          ),
+          ReportSection(
+            title: 'Top-selling products',
+            headers: ['Product', 'Quantity', 'Sales'],
+            rows: [
+              for (final product in data.topProducts)
+                [
+                  product.name,
+                  product.quantity,
+                  _formatMoney(product.salesSantim ?? 0),
+                ],
+            ],
+          ),
+          ReportSection(
+            title: 'Expired stock losses (all current)',
+            headers: ['Product', 'Quantity', 'Cost'],
+            rows: [
+              for (final loss in data.expiredLosses)
+                [loss.name, loss.quantity, _formatMoney(loss.costSantim)],
+            ],
+          ),
+        ],
+      );
+      if (path != null) {
+        messenger.showSnackBar(const SnackBar(content: Text('Report saved.')));
+      }
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not save the report: $error')),
+      );
+    }
   }
 
   Widget _buildReportContent(_ReportData data, List<_ReportSale> sales) {
