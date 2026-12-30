@@ -76,7 +76,7 @@ export function createApp({ pool, jwtSecret }) {
           displayName: user.display_name,
         },
         jwtSecret,
-        { subject: user.id, expiresIn: '12h' },
+        { subject: user.id, expiresIn: '7d' },
       );
       const claims = jwt.decode(token);
 
